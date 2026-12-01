@@ -2063,7 +2063,7 @@ function renderAccess(){
   document.getElementById('acCodes').innerHTML=cs.length?cs.map(c=>`<tr><td><span class="code">${escapeHtml(c.code)}</span></td>
       <td>${escapeHtml(accAppsLabel(c.apps))}</td><td>${escapeHtml(c.label||'—')}</td><td>${ST[c.status]||escapeHtml(c.status)}</td>
       <td>${c.used_phone?escapeHtml(accPhone(c.used_phone))+'<div class="sub2">'+accDate(c.used_at)+'</div>':'—'}</td><td>${accDate(c.created_at)}</td>
-      <td style="white-space:nowrap">${c.status!=='disabled'?`<button class="btn-mini" onclick="copyAccessCode('${c.id}')" title="Copier le message">📋</button> <button class="btn-mini" onclick="waAccessCode('${c.id}')" title="Envoyer par WhatsApp">💬</button> <button class="btn-mini" onclick="disableAccessCode('${c.id}')" title="Désactiver">✕</button>`:`<button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="deleteAccessCode('${c.id}')" title="Supprimer de la liste">🗑 Supprimer</button>`}</td></tr>`).join(''):
+      <td style="white-space:nowrap">${c.status!=='disabled'?`<button class="btn-mini" onclick="copyAccessCode('${c.id}')" title="Copier le message">📋</button> <button class="btn-mini" onclick="waAccessCode('${c.id}')" title="Envoyer par WhatsApp">💬</button> <button class="btn-mini" onclick="disableAccessCode('${c.id}')" title="Désactiver">✕</button>`:`<button class="btn-mini" onclick="reactivateAccessCode('${c.id}')" title="Réactiver ce code">↺ Réactiver</button> <button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="deleteAccessCode('${c.id}')" title="Supprimer de la liste">🗑</button>`}</td></tr>`).join(''):
     `<tr><td colspan="7" class="sub2" style="padding:18px">Aucun code.</td></tr>`;
 }
 async function genAccessCodes(){
@@ -2081,6 +2081,10 @@ async function copyAccessCode(id){const c=accFind(id);if(!c)return;const t=accMs
 function waAccessCode(id){const c=accFind(id);if(!c)return;window.open('https://wa.me/?text='+encodeURIComponent(accMsg(c.code,c.apps)),'_blank');}
 async function disableAccessCode(id){const c=accFind(id);const linked=c&&c.used_phone?' La personne liée ('+accPhone(c.used_phone)+') perdra aussi son accès.':'';if(!confirm('Désactiver ce code ? Il ne pourra plus être utilisé.'+linked))return;const {error}=await sb.from('app_access_codes').update({status:'disabled'}).eq('id',id);if(error){toast('Erreur : '+error.message);return;}
   const r=await sb.from('app_access_grants').update({revoked:true}).eq('code_id',id);if(r.error){toast('Code désactivé, mais accès non retiré : '+r.error.message);loadAccess();return;}toast('Code désactivé ✓');loadAccess();}
+async function reactivateAccessCode(id){const c=accFind(id);if(!c)return;const linked=c.used_phone?'\nIl redeviendra utilisable par '+accPhone(c.used_phone)+' uniquement, et son accès sera rétabli.':'\nIl redeviendra disponible pour une nouvelle personne.';if(!confirm('Réactiver le code '+c.code+' ?'+linked))return;
+  const {error}=await sb.from('app_access_codes').update({status:c.used_phone?'used':'available'}).eq('id',id);if(error){toast('Erreur : '+error.message);return;}
+  if(c.used_phone){const r=await sb.from('app_access_grants').update({revoked:false}).eq('code_id',id);if(r.error){toast('Code réactivé, mais accès non rétabli : '+r.error.message);loadAccess();return;}}
+  toast('Code réactivé ✓');loadAccess();}
 async function deleteAccessCode(id){const c=accFind(id);if(!c||!confirm('Supprimer définitivement le code '+c.code+' de la liste ?'))return;
   await sb.from('app_access_grants').delete().eq('code_id',id).eq('revoked',true);
   const {error}=await sb.from('app_access_codes').delete().eq('id',id);if(error){toast('Erreur : '+error.message);return;}toast('Code supprimé ✓');loadAccess();}
