@@ -165,7 +165,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   <div class="actions"><button class="btn" id="savePerformance" type="button">Enregistrer les chiffres</button></div>
   <div class="kpis">
    <div class="kpi"><span>Résultat après frais saisis*</span><strong id="profit">0,00 €</strong></div>
-   <div class="kpi"><span>Coût réel par kilomètre</span><strong id="perKm">—</strong></div>
+   <div class="kpi"><span>Coût complet par km</span><strong id="perKm">—</strong></div>
    <div class="kpi"><span>Coût moyen par jour travaillé</span><strong id="perDay">—</strong></div>
    <div class="kpi"><span>Frais / chiffre d'affaires</span><strong id="expenseRate">—</strong></div>
   </div>
@@ -176,24 +176,28 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
    <div class="field"><label id="enConsoLbl" for="enConso">Consommation (kWh / 100 km)</label><input id="enConso" type="number" min="0" step="0.1" placeholder="Ex. 18"></div>
    <div class="field"><label id="enPriceLbl" for="enPrice">Prix énergie (€ / kWh)</label><input id="enPrice" type="number" min="0" step="0.001" placeholder="Ex. 0,20"></div>
    <div class="field"><label for="enMargin">Marge cible (%)</label><input id="enMargin" type="number" min="0" step="1" placeholder="Ex. 20"></div>
+   <div class="field full"><label for="enKmMonth">Km prévus par mois (facultatif)</label><input id="enKmMonth" type="number" min="0" step="10" inputmode="numeric" placeholder="Ex. 3000 — sinon estimé d'après vos km du jour"><div class="hint" id="kmBasisHint"></div></div>
   </div>
   <div class="kpis">
    <div class="kpi"><span>Coût énergie / km</span><strong id="kEnergy">—</strong></div>
    <div class="kpi"><span>Énergie / 100 km</span><strong id="kEnergy100">—</strong></div>
-   <div class="kpi"><span>Coût de revient / km (seuil)</span><strong id="kBreakeven">—</strong></div>
+   <div class="kpi"><span>Coût complet / km (seuil)</span><strong id="kBreakeven">—</strong></div>
    <div class="kpi"><span>Prix plancher conseillé / km</span><strong id="kFloor">—</strong></div>
   </div>
-  <div class="notice">Coût de revient = charges fixes mensualisées + frais variables (hors énergie) ramenés aux km du mois + coût énergie calculé. Le prix plancher applique votre marge cible. Renseignez les km du mois (ci-dessus) pour activer le calcul.</div>
+  <div class="notice">Coût complet / km = (charges fixes du mois + autres dépenses) ÷ km roulés sur le mois entier, + énergie au km. Il se base sur vos <b>km prévus par mois</b> (ou une estimation : moyenne de vos km par jour × jours travaillés prévus), pas sur les seuls km déjà faits depuis le 1er. Le prix plancher ajoute votre marge cible.</div>
   <div class="sectionhead" style="margin:22px 0 4px"><div><h2>Cette course vaut-elle le coup&nbsp;?</h2><div class="hint">Distance et prix proposé (Uber, Bolt, transfert…) → verdict immédiat.</div></div></div>
   <div class="formgrid">
    <div class="field"><label for="simKm">Distance de la course (km)</label><input id="simKm" type="number" min="0" step="0.1" placeholder="Ex. 25"></div>
    <div class="field"><label for="simPrice">Prix proposé (€)</label><input id="simPrice" type="number" min="0" step="0.01" placeholder="Ex. 22"></div>
   </div>
   <div class="kpis">
-   <div class="kpi"><span>Coût de revient de la course</span><strong id="simCost">—</strong></div>
-   <div class="kpi"><span>Marge estimée</span><strong id="simMargin">—</strong></div>
+   <div class="kpi"><span>Carburant / énergie de la course</span><strong id="simEnergy">—</strong></div>
+   <div class="kpi"><span>Gain net de carburant</span><strong id="simNet">—</strong></div>
+   <div class="kpi"><span>Coût complet de la course</span><strong id="simCost">—</strong></div>
+   <div class="kpi"><span>Marge après toutes charges</span><strong id="simMargin">—</strong></div>
   </div>
   <div id="simVerdict" class="notice" style="margin-top:10px">Renseignez l'énergie et les km du mois, puis une distance et un prix de course.</div>
+  <div class="hint" id="simBasis" style="margin-top:8px"></div>
  </section>
  <section id="annualPanel" class="section hidden">
   <div class="sectionhead"><div><h2>Bilan annuel</h2><div class="hint">Synthèse calculée à partir des dépenses enregistrées et des chiffres mensuels.</div></div><select id="year" class="month" style="color:var(--ink);background:#fafbfd;border-color:var(--line)"></select></div>
@@ -242,19 +246,28 @@ function totals(m=mth()){const f=data.fixed.reduce((s,c)=>s+fixedMonthly(c),0);c
 function energyPerKm(){var ve=data.vehicle||{};return (Number(ve.conso)||0)*(Number(ve.price)||0)/100;}
 function otherVarMonth(m){return monthExpenses(m).filter(function(e){return e.category!=='Carburant / Électricité';}).reduce(function(s,e){return s+Number(e.amount||0);},0);}
 function energyMonth(m){var epk=energyPerKm();var km=Number(perf(m).km)||0;if(epk<=0||km<=0)return null;return epk*km;}
-function breakevenKm(m){var km=Number(perf(m).km)||0;if(km<=0)return null;return totals(m).total/km;}
+function kmBasis(m){var ve=data.vehicle||{},set=Number(ve.kmMonth)||0;if(set>0)return {km:set,src:'set'};
+ var p=perf(m),act=Number(p.km)||0,cur=localDate(new Date()).slice(0,7);
+ if(m<cur)return act>0?{km:act,src:'actual'}:null;
+ var days=Object.keys(data.dayKm||{}).filter(function(d){return d.slice(0,7)===m&&Number(data.dayKm[d])>0;}).length,planned=Number((data.performance[m]||{}).days)||0;
+ if(days>0&&planned>0){var avg=act/days;return {km:Math.max(act,Math.round(avg*planned)),src:'proj',avg:avg,planned:planned};}
+ return null;}
+function breakevenKm(m){var b=kmBasis(m);if(!b)return null;var t=totals(m);return (t.f+otherVarMonth(m))/b.km+energyPerKm();}
 function floorKm(m){var be=breakevenKm(m);if(be==null)return null;return be*(1+(Number((data.vehicle||{}).margin)||0)/100);}
 function renderSim(){
- var m=mth(),be=breakevenKm(m),fl=floorKm(m);
+ var m=mth(),be=breakevenKm(m),fl=floorKm(m),epk=energyPerKm(),b=kmBasis(m),t=totals(m);
  var km=Number($('simKm').value)||0,price=Number($('simPrice').value)||0,v=$('simVerdict');
  function paint(bg,col,bd){v.style.background=bg;v.style.color=col;v.style.borderColor=bd;}
- if(be==null||km<=0){$('simCost').textContent='—';$('simMargin').textContent='—';$('simMargin').className='';v.textContent="Renseignez l'énergie et les km du mois, puis une distance et un prix de course.";paint('#fff8e9','#755c2f','#f0dfbd');return;}
+ $('simBasis').textContent=b?('Calcul basé sur '+Math.round(b.km).toLocaleString('fr-FR')+' km/mois'+(b.src==='set'?' (vos km prévus)':b.src==='proj'?' (estimation : '+Math.round(b.avg)+' km/jour × '+b.planned+' jours prévus)':' (km réels du mois)')+' et '+money(t.f+otherVarMonth(m))+' de charges → '+money(be)+'/km tout compris, dont '+money(epk)+'/km d\'énergie.'):'';
+ $('simEnergy').textContent=km>0&&epk>0?money(epk*km):'—';$('simNet').textContent=km>0&&price>0&&epk>0?money(price-epk*km):'—';$('simNet').className=km>0&&price>0&&epk>0?(price-epk*km>=0?'positive':'negative'):'';
+ if(be==null||km<=0){$('simCost').textContent='—';$('simMargin').textContent='—';$('simMargin').className='';v.textContent=be==null?"Indiquez vos « Km prévus par mois » ci-dessus (ou vos km du jour + vos jours travaillés prévus), puis une distance et un prix de course.":"Saisissez la distance et le prix de la course.";paint('#fff8e9','#755c2f','#f0dfbd');return;}
  var cost=be*km,margin=price-cost,pkm=km>0?price/km:0;
  $('simCost').textContent=money(cost);$('simMargin').textContent=money(margin);$('simMargin').className=margin>=0?'positive':'negative';
  if(price<=0){v.textContent="Saisissez le prix proposé de la course.";paint('#fff8e9','#755c2f','#f0dfbd');return;}
- if(pkm<be){v.textContent="❌ À PERTE — "+money(pkm)+"/km proposé contre "+money(be)+"/km de coût de revient. Course à refuser.";paint('#fdecec','#9a2b2b','#f3c6c6');}
- else if(fl!=null&&pkm<fl){v.textContent="⚠️ Couvre les frais mais SOUS ta marge cible (plancher "+money(fl)+"/km). Marge faible : "+money(margin)+".";paint('#fff8e9','#755c2f','#f0dfbd');}
- else{v.textContent="✅ RENTABLE — "+money(pkm)+"/km proposé, au-dessus du plancher "+money(fl!=null?fl:be)+"/km. Marge : "+money(margin)+".";paint('#eaf7f1','#17694f','#bfe3d4');}
+ if(epk>0&&pkm<epk){v.textContent="❌ À PERTE — le prix ne couvre même pas l'énergie ("+money(epk*km)+"). Course à refuser.";paint('#fdecec','#9a2b2b','#f3c6c6');}
+ else if(pkm<be){v.textContent="⚠️ Couvre l'énergie (gain net "+money(price-epk*km)+") mais pas ta part de charges fixes : "+money(pkm)+"/km proposé contre "+money(be)+"/km tout compris. Acceptable pour combler un temps mort, pas comme base.";paint('#fff8e9','#755c2f','#f0dfbd');}
+ else if(fl!=null&&pkm<fl){v.textContent="🟡 RENTABLE, mais sous ta marge cible (plancher "+money(fl)+"/km). Marge après charges : "+money(margin)+".";paint('#fff8e9','#755c2f','#f0dfbd');}
+ else{v.textContent="✅ RENTABLE — "+money(pkm)+"/km proposé, au-dessus du plancher "+money(fl!=null?fl:be)+"/km. Marge après charges : "+money(margin)+".";paint('#eaf7f1','#17694f','#bfe3d4');}
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){
@@ -315,9 +328,10 @@ function render(){
  document.querySelectorAll('[data-revenue]').forEach(el=>el.addEventListener('click',()=>{if(!confirm('Supprimer ce CA ?'))return;data.revenues=data.revenues.filter(r=>r.id!==el.dataset.revenue);save()}));
  const profit=Number(p.revenue||0)-total;
  $('profit').textContent=money(profit);$('profit').className=profit>=0?'positive':'negative';
- $('perKm').textContent=Number(p.km)>0?money(total/Number(p.km)):'—';$('perDay').textContent=Number(p.days)>0?money(total/Number(p.days)):'—';$('expenseRate').textContent=Number(p.revenue)>0?(total/Number(p.revenue)*100).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %':'—';
+ $('perKm').textContent=breakevenKm(m)!=null?money(breakevenKm(m)):'—';$('perDay').textContent=Number(p.days)>0?money(total/Number(p.days)):'—';$('expenseRate').textContent=Number(p.revenue)>0?(total/Number(p.revenue)*100).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %':'—';
  var ve=data.vehicle||{},isEl=(ve.type||'electric')==='electric';
- $('enType').value=ve.type||'electric';$('enConso').value=ve.conso||'';$('enPrice').value=ve.price||'';$('enMargin').value=(ve.margin!=null&&ve.margin!==''?ve.margin:'');
+ $('enType').value=ve.type||'electric';$('enConso').value=ve.conso||'';$('enPrice').value=ve.price||'';$('enMargin').value=(ve.margin!=null&&ve.margin!==''?ve.margin:'');if(document.activeElement!==$('enKmMonth'))$('enKmMonth').value=ve.kmMonth||'';
+ var kb=kmBasis(m);$('kmBasisHint').textContent=kb&&kb.src==='proj'?'Vide : estimation actuelle '+Math.round(kb.km).toLocaleString('fr-FR')+' km ('+Math.round(kb.avg)+' km/jour × '+kb.planned+' jours prévus).':(!kb?'À remplir, ou saisissez vos km du jour et vos jours travaillés prévus.':'');
  $('enConsoLbl').textContent=isEl?'Consommation (kWh / 100 km)':'Consommation (L / 100 km)';
  $('enPriceLbl').textContent=isEl?'Prix énergie (€ / kWh)':'Prix carburant (€ / L)';
  var epk=energyPerKm();$('kEnergy').textContent=epk>0?money(epk):'—';$('kEnergy100').textContent=epk>0?money(epk*100):'—';
@@ -370,7 +384,7 @@ $('exportCsv').addEventListener('click',csvAll);$('exportAllCsv').addEventListen
 $('backupBtn').addEventListener('click',()=>download(JSON.stringify(data,null,2),'application/json','ParisVTCDriver-sauvegarde-'+localDate(now)+'.json'));
 $('restoreBtn').addEventListener('click',async()=>{const file=$('restoreFile').files[0];if(!file){alert('Choisissez d’abord un fichier JSON.');return}try{const incoming=JSON.parse(await file.text());if(!incoming||!Array.isArray(incoming.fixed)||!Array.isArray(incoming.expenses))throw Error('format');if(!confirm('Cette opération remplacera les données actuellement enregistrées sur cet appareil. Continuer ?'))return;data={version:2,fixed:incoming.fixed,expenses:incoming.expenses,performance:incoming.performance||{},revenues:Array.isArray(incoming.revenues)?incoming.revenues:[],dayKm:incoming.dayKm||{},goals:incoming.goals||{},platforms:Array.isArray(incoming.platforms)&&incoming.platforms.length?incoming.platforms:DEFAULT_PLATFORMS.slice(),vehicle:incoming.vehicle||{type:'electric',conso:0,price:0,margin:20}};save();alert('Sauvegarde restaurée.')}catch(e){alert('Fichier invalide ou illisible. Aucune donnée modifiée.')}});
 const yearNow=now.getFullYear();for(let y=yearNow-3;y<=yearNow+1;y++){const o=document.createElement('option');o.value=y;o.textContent=y;if(y===yearNow)o.selected=true;$('year').appendChild(o)}$('year').addEventListener('change',renderAnnual);
-['enType','enConso','enPrice','enMargin'].forEach(function(id){var el=$(id);if(el)el.addEventListener('change',function(){data.vehicle={type:$('enType').value,conso:Math.max(0,Number($('enConso').value)||0),price:Math.max(0,Number($('enPrice').value)||0),margin:Math.max(0,Number($('enMargin').value)||0)};save();});});
+['enType','enConso','enPrice','enMargin','enKmMonth'].forEach(function(id){var el=$(id);if(el)el.addEventListener('change',function(){data.vehicle={type:$('enType').value,conso:Math.max(0,Number($('enConso').value)||0),price:Math.max(0,Number($('enPrice').value)||0),margin:Math.max(0,Number($('enMargin').value)||0),kmMonth:Math.max(0,Math.round(Number($('enKmMonth').value)||0))};save();});});
 ['simKm','simPrice'].forEach(function(id){var el=$(id);if(el)el.addEventListener('input',renderSim);});
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
