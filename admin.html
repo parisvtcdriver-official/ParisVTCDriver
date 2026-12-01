@@ -179,7 +179,7 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
       <div class="grid2">
         <div class="card" style="padding:22px 26px">
           <h2 style="font-size:15px;margin-bottom:4px">Générer un code d'accès</h2>
-          <div class="sub2" style="margin-bottom:16px">Chaque code ne sert qu'une seule fois : la personne entre son téléphone + le code, et l'appli reste ensuite ouverte sur son téléphone (révocable ci-dessous).</div>
+          <div class="sub2" style="margin-bottom:16px">Chaque code est lié au premier numéro qui l'utilise : cette personne peut le réutiliser à tout moment (nouveau téléphone, appli réinstallée), un autre numéro est refusé. Il reste actif jusqu'à ce que vous le désactiviez.</div>
           <div class="kpis" style="grid-template-columns:1fr 1fr 90px;gap:14px">
             <label class="fld"><span>Application</span><select id="acApp"></select></label>
             <label class="fld"><span>Pour qui ? (note)</span><input id="acLabel" placeholder="Ex : Karim B. – chauffeur"></label>
@@ -196,7 +196,7 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
         </div>
       </div>
       <div class="card">
-        <div class="card-h"><h2>Personnes ayant accès</h2><span class="sub2" id="acGrantCount"></span><input class="srch" id="acSearch" placeholder="Rechercher un téléphone, une note…" style="margin-left:auto;max-width:280px" oninput="renderAccess()"></div>
+        <div class="card-h"><h2>Personnes ayant accès</h2><span class="sub2" id="acGrantCount"></span><input class="srch" id="acSearch" placeholder="Rechercher un téléphone, une note…" style="margin-left:auto;max-width:280px" oninput="renderAccess()"><button class="btn-mini" id="acPurgeGrants" onclick="purgeRevokedGrants()" style="border-color:rgba(248,113,113,.4);color:var(--red);white-space:nowrap">🗑 Vider les accès retirés</button></div>
         <div class="scroll"><table>
           <thead><tr><th>Téléphone</th><th>Applis</th><th>Code / note</th><th>Accès depuis</th><th>Dernière ouverture</th><th>Statut</th><th></th></tr></thead>
           <tbody id="acGrants"></tbody>
@@ -204,9 +204,9 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
       </div>
       <div class="card">
         <div class="card-h"><h2>Codes générés</h2><span class="sub2" id="acCodeCount"></span>
-          <select class="srch" id="acFilter" style="margin-left:auto;max-width:180px" onchange="renderAccess()"><option value="">Tous</option><option value="available">Disponibles</option><option value="used">Utilisés</option><option value="disabled">Désactivés</option></select></div>
+          <select class="srch" id="acFilter" style="margin-left:auto;max-width:180px" onchange="renderAccess()"><option value="">Tous</option><option value="available">Disponibles</option><option value="used">Liés à un numéro</option><option value="disabled">Désactivés</option></select><button class="btn-mini" id="acPurgeCodes" onclick="purgeDisabledCodes()" style="border-color:rgba(248,113,113,.4);color:var(--red);white-space:nowrap">🗑 Vider les codes désactivés</button></div>
         <div class="scroll"><table>
-          <thead><tr><th>Code</th><th>Application</th><th>Note</th><th>Statut</th><th>Utilisé par</th><th>Créé le</th><th></th></tr></thead>
+          <thead><tr><th>Code</th><th>Application</th><th>Note</th><th>Statut</th><th>Lié au numéro</th><th>Créé le</th><th></th></tr></thead>
           <tbody id="acCodes"></tbody>
         </table></div>
       </div>
@@ -2023,7 +2023,7 @@ function accRand(n){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const b=new Uint32
 function accAppsLabel(a){a=a||[];return a.includes('all')?'Toutes':a.map(x=>ACC_APPS[x]||x).join(', ');}
 function accPhone(p){p=String(p||'');const m=p.match(/^\+33(\d)(\d{8})$/);return m?'+33 '+m[1]+' '+m[2].replace(/(\d{2})(?=\d)/g,'$1 '):p;}
 function accDate(d){if(!d)return '—';const t=new Date(d);return t.toLocaleDateString('fr-FR')+' '+t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
-function accMsg(code,apps){const k=(apps&&apps[0])||'all';return `Bonjour,\nvoici votre code d'accès à ${ACC_APPS[k]} : *${code}*\n\n1. Ouvrez : ${ACC_URL[k]||ACC_URL.all}\n2. Entrez votre numéro de téléphone et ce code.\n\nCe code est personnel et ne fonctionne qu'une seule fois.\nParisVTCDriver`;}
+function accMsg(code,apps){const k=(apps&&apps[0])||'all';return `Bonjour,\nvoici votre code d'accès à ${ACC_APPS[k]} : *${code}*\n\n1. Ouvrez : ${ACC_URL[k]||ACC_URL.all}\n2. Entrez votre numéro de téléphone et ce code.\n\nCe code est personnel : il est lié à votre numéro de téléphone. Gardez-le, il vous resservira si vous changez de téléphone.\nParisVTCDriver`;}
 function accTableMissing(e){return e&&/does not exist|could not find|schema cache/i.test(e.message||'');}
 async function loadAccess(){
   const [c,g]=await Promise.all([
@@ -2050,17 +2050,20 @@ function renderAccess(){
       <td>${accDate(g.created_at)}</td>
       <td>${accDate(g.last_seen)}${g.last_app?`<div class="sub2">${escapeHtml(ACC_APPS[g.last_app]||g.last_app)}</div>`:''}</td>
       <td>${g.revoked?'<span class="st ann">Retiré</span>':'<span class="st conf">Actif</span>'}</td>
-      <td>${g.revoked?`<button class="btn-mini" onclick="setGrantRevoked('${g.id}',false)">Rétablir</button>`:`<button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="setGrantRevoked('${g.id}',true)">Retirer</button>`}</td></tr>`;}).join(''):
+      <td style="white-space:nowrap">${g.revoked?`<button class="btn-mini" onclick="setGrantRevoked('${g.id}',false)">Rétablir</button> <button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="deleteGrant('${g.id}')" title="Supprimer de la liste">🗑</button>`:`<button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="setGrantRevoked('${g.id}',true)">Retirer</button>`}</td></tr>`;}).join(''):
     `<tr><td colspan="7" class="sub2" style="padding:18px">${q?'Aucun résultat.':"Personne n'a encore utilisé de code."}</td></tr>`;
   const f=document.getElementById('acFilter').value;
   const cs=ACC_CODES.filter(c=>!c.is_master&&(!f||c.status===f));
   const avail=ACC_CODES.filter(c=>!c.is_master&&c.status==='available').length;
   document.getElementById('acCodeCount').textContent=avail+' disponible'+(avail>1?'s':'');
-  const ST={available:'<span class="st att">Disponible</span>',used:'<span class="st conf">Utilisé</span>',disabled:'<span class="st ann">Désactivé</span>'};
+  const ST={available:'<span class="st att">Disponible</span>',used:'<span class="st conf">Actif</span>',disabled:'<span class="st ann">Désactivé</span>'};
+  const nDis=ACC_CODES.filter(c=>!c.is_master&&c.status==='disabled').length,nRev=ACC_GRANTS.filter(g=>g.revoked).length;
+  const pc=document.getElementById('acPurgeCodes');if(pc){pc.style.display=nDis?'':'none';pc.textContent='🗑 Vider les codes désactivés ('+nDis+')';}
+  const pg=document.getElementById('acPurgeGrants');if(pg){pg.style.display=nRev?'':'none';pg.textContent='🗑 Vider les accès retirés ('+nRev+')';}
   document.getElementById('acCodes').innerHTML=cs.length?cs.map(c=>`<tr><td><span class="code">${escapeHtml(c.code)}</span></td>
       <td>${escapeHtml(accAppsLabel(c.apps))}</td><td>${escapeHtml(c.label||'—')}</td><td>${ST[c.status]||escapeHtml(c.status)}</td>
       <td>${c.used_phone?escapeHtml(accPhone(c.used_phone))+'<div class="sub2">'+accDate(c.used_at)+'</div>':'—'}</td><td>${accDate(c.created_at)}</td>
-      <td style="white-space:nowrap">${c.status==='available'?`<button class="btn-mini" onclick="copyAccessCode('${c.id}')" title="Copier le message">📋</button> <button class="btn-mini" onclick="waAccessCode('${c.id}')" title="Envoyer par WhatsApp">💬</button> <button class="btn-mini" onclick="disableAccessCode('${c.id}')" title="Désactiver">✕</button>`:''}</td></tr>`).join(''):
+      <td style="white-space:nowrap">${c.status!=='disabled'?`<button class="btn-mini" onclick="copyAccessCode('${c.id}')" title="Copier le message">📋</button> <button class="btn-mini" onclick="waAccessCode('${c.id}')" title="Envoyer par WhatsApp">💬</button> <button class="btn-mini" onclick="disableAccessCode('${c.id}')" title="Désactiver">✕</button>`:`<button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="deleteAccessCode('${c.id}')" title="Supprimer de la liste">🗑 Supprimer</button>`}</td></tr>`).join(''):
     `<tr><td colspan="7" class="sub2" style="padding:18px">Aucun code.</td></tr>`;
 }
 async function genAccessCodes(){
@@ -2076,7 +2079,18 @@ async function genAccessCodes(){
 function accFind(id){return ACC_CODES.find(c=>c.id===id);}
 async function copyAccessCode(id){const c=accFind(id);if(!c)return;const t=accMsg(c.code,c.apps);try{await navigator.clipboard.writeText(t);toast('Message copié ✓');}catch(e){prompt('Copiez le message :',t);}}
 function waAccessCode(id){const c=accFind(id);if(!c)return;window.open('https://wa.me/?text='+encodeURIComponent(accMsg(c.code,c.apps)),'_blank');}
-async function disableAccessCode(id){if(!confirm('Désactiver ce code ? Il ne pourra plus être utilisé.'))return;const {error}=await sb.from('app_access_codes').update({status:'disabled'}).eq('id',id);if(error){toast('Erreur : '+error.message);return;}toast('Code désactivé ✓');loadAccess();}
+async function disableAccessCode(id){const c=accFind(id);const linked=c&&c.used_phone?' La personne liée ('+accPhone(c.used_phone)+') perdra aussi son accès.':'';if(!confirm('Désactiver ce code ? Il ne pourra plus être utilisé.'+linked))return;const {error}=await sb.from('app_access_codes').update({status:'disabled'}).eq('id',id);if(error){toast('Erreur : '+error.message);return;}
+  const r=await sb.from('app_access_grants').update({revoked:true}).eq('code_id',id);if(r.error){toast('Code désactivé, mais accès non retiré : '+r.error.message);loadAccess();return;}toast('Code désactivé ✓');loadAccess();}
+async function deleteAccessCode(id){const c=accFind(id);if(!c||!confirm('Supprimer définitivement le code '+c.code+' de la liste ?'))return;
+  await sb.from('app_access_grants').delete().eq('code_id',id).eq('revoked',true);
+  const {error}=await sb.from('app_access_codes').delete().eq('id',id);if(error){toast('Erreur : '+error.message);return;}toast('Code supprimé ✓');loadAccess();}
+async function deleteGrant(id){const g=ACC_GRANTS.find(x=>x.id===id);if(!g||!confirm('Supprimer définitivement cet accès ('+accPhone(g.phone)+') de la liste ?'))return;
+  const {error}=await sb.from('app_access_grants').delete().eq('id',id).eq('revoked',true);if(error){toast('Erreur : '+error.message);return;}toast('Accès supprimé ✓');loadAccess();}
+async function purgeDisabledCodes(){const ids=ACC_CODES.filter(c=>!c.is_master&&c.status==='disabled').map(c=>c.id);if(!ids.length)return;if(!confirm('Supprimer définitivement les '+ids.length+' code(s) désactivé(s) ?'))return;
+  await sb.from('app_access_grants').delete().in('code_id',ids).eq('revoked',true);
+  const {error}=await sb.from('app_access_codes').delete().in('id',ids).eq('status','disabled');if(error){toast('Erreur : '+error.message);return;}toast(ids.length+' code(s) supprimé(s) ✓');loadAccess();}
+async function purgeRevokedGrants(){const ids=ACC_GRANTS.filter(g=>g.revoked).map(g=>g.id);if(!ids.length)return;if(!confirm('Supprimer définitivement les '+ids.length+' accès retiré(s) de la liste ?'))return;
+  const {error}=await sb.from('app_access_grants').delete().in('id',ids).eq('revoked',true);if(error){toast('Erreur : '+error.message);return;}toast(ids.length+' accès supprimé(s) ✓');loadAccess();}
 async function setGrantRevoked(id,v){if(v&&!confirm("Retirer l'accès ? L'appli se verrouillera sur son téléphone à la prochaine ouverture (avec internet)."))return;
   const {error}=await sb.from('app_access_grants').update({revoked:v}).eq('id',id);if(error){toast('Erreur : '+error.message);return;}toast(v?'Accès retiré ✓':'Accès rétabli ✓');loadAccess();}
 async function saveMasterCode(){
