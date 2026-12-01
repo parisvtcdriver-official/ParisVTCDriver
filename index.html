@@ -1830,7 +1830,7 @@ function updSvc(id,k,v){const s=services.find(x=>x.id===id);if(!s)return;
   const dropBox=document.querySelector("#svc-"+id+" [data-dropoff]");if(dropBox)dropBox.style.display=(st&&st.perH)?"none":"";
   const saBox=document.querySelector("#svc-"+id+" .si-addr");if(saBox)saBox.style.gridTemplateColumns=(st&&st.perH)?"1fr":"";
   if(k==="type"&&st&&st.perH){s.dropoff="";const di=document.querySelector("#addr-dropoff-"+id);if(di)di.value="";}
-  if(k==="type")updateLug(id);
+  if(k==="type"){rebuildSvcVeh(s);updateLug(id);}
   recalc();saveForm();}
 const LUG_TYPES=["cdg","orly","beauvais"];
 function svcNeedsLuggage(s){
@@ -1870,13 +1870,14 @@ function isPackCustom(p){const pt=PACKTYPES.find(x=>x.id===p.type);return !!(pt&
 function svcPrice(s){            // returns the all-inclusive TTC price (0 for custom = on quote)
   const v=VEHICLES.find(x=>x.id===s.veh),st=SERVICES.find(x=>x.id===s.type);
   if(st&&st.custom) return 0;
-  if(st&&st.id==='seaside'){return Math.round(((st.price[v.id]||350)+seatFee(s)+tollFor(s))*100)/100;}
-  if(st&&st.id==='localcdg'){return Math.round(((st.price[v.id]||35)+seatFee(s)+tollFor(s))*100)/100;}
-  if(st&&st.local){var _b=localBand(s.tripKm);if(_b==null)return 0;var _lb=(LOCAL_FARE[v.id]||LOCAL_FARE.eco)[_b];if(s.pax>v.seats)_lb+=(s.pax-v.seats)*15;return Math.round((_lb+seatFee(s)+tollFor(s))*100)/100;}
-  let base= st.price[v.id]||0;
-  if(st.perH) base*=Math.max(2,s.hours||2); // 2h minimum
-  if(s.pax>v.seats) base+= (s.pax-v.seats)*15; // overflow surcharge
-  return Math.round((base + seatFee(s)+tollFor(s))*100)/100;
+  if(st&&st.perH){                 // Mise à disposition à l'heure — inchangé
+    let base= st.price[v.id]||0;
+    base*=Math.max(2,s.hours||2);  // 2h minimum
+    if(s.pax>v.seats) base+= (s.pax-v.seats)*15; // overflow surcharge
+    return Math.round((base + seatFee(s)+tollFor(s))*100)/100;
+  }
+  // Tous les TRANSFERTS → formule km + minute (zone, remise ≥ seuil, minimum garanti)
+  return transferPrice(s,v);
 }
 function vatRate(s){            // 20% for hourly hire, 10% otherwise
   const st=SERVICES.find(x=>x.id===s.type);return (st&&st.perH)?0.20:0.10;
@@ -1918,19 +1919,67 @@ function rebuildPackVeh(p){
   if(vsel){vsel.innerHTML=packVehOptions(p,allow);vsel.value=p.veh;}
 }
 function rebuildSvcVeh(s){
-  const allow=allowedVehIds(s.pax); if(!allow.includes(s.veh)) s.veh=allow[0];
+  const st=SERVICES.find(x=>x.id===s.type); const isTransfer=!(st&&st.perH);
+  let allow=allowedVehIds(s.pax);
+  if(isTransfer) allow=allow.filter(id=>id!=='eco'); // Éco Green non proposée pour les transferts
+  if(!allow.length) allow=[isTransfer?'electrique':'eco'];
+  if(!allow.includes(s.veh)) s.veh=allow[0];
   const vsel=document.querySelector("#svc-"+s.id+" select[onchange*=\"'veh'\"]");
   if(vsel){vsel.innerHTML=VEHICLES.filter(v=>allow.includes(v.id)).map(v=>`<option value="${v.id}"${v.id===s.veh?" selected":""}>${PL(v.name)} (${v.seats}p)</option>`).join("");vsel.value=s.veh;}
 }
 /* ----- child seats (siège bébé 20€ / réhausseur 10€) ----- */
 const SEAT_PRICE={baby:20,boost:10};
 /* ---- Tarif local automatique autour du siège (Villepinte 93420) ---- */
-const SIEGE_DEFAULT={lat:48.959,lng:2.542}; let SIEGE=SIEGE_DEFAULT; var _dropGeoT={}, _pickGeoT={}, _geoCache={}, _roadCache={};
+const SIEGE_DEFAULT={lat:48.959,lng:2.542}; let SIEGE=SIEGE_DEFAULT; var _dropGeoT={}, _pickGeoT={}, _geoCache={}, _roadCache={}, _tripCache={};
 const PARIS_C={lat:48.8566,lng:2.3522};
 try{var _sc=JSON.parse(localStorage.getItem('pvtc_siege')||'null'); if(_sc&&_sc.lat) SIEGE=_sc;}catch(e){}
 function _hav(aLat,aLng,bLat,bLng){var R=6371,dLat=(bLat-aLat)*Math.PI/180,dLng=(bLng-aLng)*Math.PI/180,s1=Math.sin(dLat/2),s2=Math.sin(dLng/2),a=s1*s1+Math.cos(aLat*Math.PI/180)*Math.cos(bLat*Math.PI/180)*s2*s2;return 2*R*Math.asin(Math.sqrt(a));}
 const LOCAL_FARE={eco:[25,30,39],premium:[55,60,70],van:[60,70,80]};
 function localBand(km){if(km==null)return null;if(km<=9)return 0;if(km<=13)return 1;if(km<=20)return 2;return null;}
+/* ===== Tarification TRANSFERTS au km + à la minute (modifiable depuis l'Admin → settings.pricing) ===== */
+const TRANSFER_DEFAULT={
+  seuilRemiseKm:40,   // remise appliquée dès cette distance
+  coefRemise:0.80,    // coefficient de remise (0.80 = -20%)
+  rayonLocalKm:5,     // rayon « zone locale » autour du siège (Villepinte)
+  avgMinPerKm:1.8,    // estimation de durée si l'itinéraire ne renvoie pas le temps
+  veh:{
+    electrique:{km:1.80,min:0.50,minVil:35,minHors:45}, // Tesla / BYD
+    premium:{km:2.40,min:0.60,minVil:55,minHors:59},    // Mercedes Classe E
+    van:{km:3.00,min:0.70,minVil:60,minHors:65}         // Mercedes Classe V
+  }
+};
+var TRANSFER=JSON.parse(JSON.stringify(TRANSFER_DEFAULT));
+function applyPricing(p){ if(!p||typeof p!=='object')return;
+  try{
+    if(p.seuilRemiseKm!=null)TRANSFER.seuilRemiseKm=+p.seuilRemiseKm;
+    if(p.coefRemise!=null)TRANSFER.coefRemise=+p.coefRemise;
+    if(p.rayonLocalKm!=null)TRANSFER.rayonLocalKm=+p.rayonLocalKm;
+    if(p.avgMinPerKm!=null)TRANSFER.avgMinPerKm=+p.avgMinPerKm;
+    if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
+  }catch(e){}
+}
+function transferZoneLocal(s){ var R=(TRANSFER.rayonLocalKm||5);
+  var dp=(s.pickLat!=null)?_hav(SIEGE.lat,SIEGE.lng,s.pickLat,s.pickLng):Infinity;
+  var dd=(s.dropLat!=null)?_hav(SIEGE.lat,SIEGE.lng,s.dropLat,s.dropLng):Infinity;
+  return Math.min(dp,dd)<=R;
+}
+function transferPrice(s,v){
+  var T=TRANSFER.veh&&v&&TRANSFER.veh[v.id];
+  if(!T) return 0;                 // véhicule sans tarif transfert (ex. Éco Green) → sur devis
+  var km=Number(s.tripKm);
+  if(!(km>0)) return 0;            // adresses pas encore géolocalisées
+  var min=Number(s.tripMin); if(!(min>=0)) min=Math.round(km*(TRANSFER.avgMinPerKm||1.8));
+  var base=km*T.km + min*T.min;
+  var coef=(km>=(TRANSFER.seuilRemiseKm||40))?(TRANSFER.coefRemise||0.8):1;
+  var mini=transferZoneLocal(s)?T.minVil:T.minHors;
+  var price=Math.max(mini, base*coef);
+  return Math.round((price+seatFee(s)+tollFor(s))*100)/100;
+}
+/* OSRM : distance (km) + durée (min) */
+function roadKmFull(fromLng,fromLat,toLng,toLat){return new Promise(function(res){
+  function osrm(){fetch("https://router.project-osrm.org/route/v1/driving/"+fromLng+","+fromLat+";"+toLng+","+toLat+"?overview=false&alternatives=false&steps=false").then(function(r){return r.json();}).then(function(d){res(d&&d.code==="Ok"&&d.routes&&d.routes[0]?{km:d.routes[0].distance/1000,min:d.routes[0].duration/60}:null);}).catch(function(){res(null);});}
+  if(typeof sb!=="undefined"&&sb&&sb.functions){sb.functions.invoke("route",{body:{from:[fromLng,fromLat],to:[toLng,toLat]}}).then(function(r){var km=r&&r.data&&r.data.km;var mn=r&&r.data&&r.data.min;if(km!=null)res({km:km,min:(mn!=null?mn:null)});else osrm();}).catch(function(){osrm();});}else osrm();
+});}
 function localApplies(s){if(!s||s.type==='hourly')return false;var d=(s.dropoff||'').trim();if(!d)return false;if(svcZone(d)!=='other')return false;return localBand(s.tripKm)!=null;}
 function isSeaside(addr){var x=(addr||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(/\b(76600|14800|14600|76790|76400|76460|76200|76470|80550|62520|14360|14390)\b/.test(x))return true;return /(le havre|deauville|trouville|cabourg|honfleur|etretat|fecamp|saint[- ]valery[- ]en[- ]caux|dieppe|le treport|le crotoy|le touquet)/.test(x);}
 function seasideApplies(s){if(!s||s.type==='hourly')return false;return isSeaside(s.dropoff||'')||isSeaside(s.pickup||'');}
@@ -1940,7 +1989,7 @@ function setPickCoords(id,lat,lng){var s=services.find(function(x){return x.id==
 function applyRoadPick(id,km){var s=services.find(function(x){return x.id===id;});if(!s)return;s.pickKm=km;autoType(id);recalc();try{saveForm();}catch(e){}}
 function roadDistancePick(id,lat,lng){if(lat==null)return;var key=lat.toFixed(4)+","+lng.toFixed(4)+"@"+SIEGE.lat.toFixed(4)+","+SIEGE.lng.toFixed(4);if(_roadCache[key]!=null){applyRoadPick(id,_roadCache[key]);return;}roadKm(SIEGE.lng,SIEGE.lat,lng,lat).then(function(km){if(km!=null){_roadCache[key]=km;applyRoadPick(id,km);}});}
 function geocodePick(id,label){label=(label||'').trim();if(label.length<3)return;if(_geoCache[label]){setPickCoords(id,_geoCache[label][0],_geoCache[label][1]);return;}fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(label)+'&limit=1&lang='+(LANG==='fr'?'fr':'en')+'&lat='+SIEGE.lat+'&lon='+SIEGE.lng).then(function(r){return r.json();}).then(function(d){var g=d&&d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;if(g){_geoCache[label]=[g[1],g[0]];setPickCoords(id,g[1],g[0]);}}).catch(function(){});}
-function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(!s)return;if(s.pickLat==null||s.dropLat==null){autoType(id);recalc();return;}s.tripKm=_hav(s.pickLat,s.pickLng,s.dropLat,s.dropLng);autoType(id);recalc();try{saveForm();}catch(e){}var key=s.pickLat.toFixed(4)+","+s.pickLng.toFixed(4)+">"+s.dropLat.toFixed(4)+","+s.dropLng.toFixed(4);if(_roadCache[key]!=null){s.tripKm=_roadCache[key];autoType(id);recalc();return;}roadKm(s.pickLng,s.pickLat,s.dropLng,s.dropLat).then(function(km){if(km!=null){_roadCache[key]=km;var s2=services.find(function(x){return x.id===id;});if(s2){s2.tripKm=km;autoType(id);recalc();try{saveForm();}catch(e){}}}});}
+function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(!s)return;if(s.pickLat==null||s.dropLat==null){autoType(id);recalc();return;}s.tripKm=_hav(s.pickLat,s.pickLng,s.dropLat,s.dropLng);s.tripMin=Math.round(s.tripKm*(TRANSFER.avgMinPerKm||1.8));autoType(id);recalc();try{saveForm();}catch(e){}var key=s.pickLat.toFixed(4)+","+s.pickLng.toFixed(4)+">"+s.dropLat.toFixed(4)+","+s.dropLng.toFixed(4);if(_tripCache[key]!=null){s.tripKm=_tripCache[key].km;s.tripMin=_tripCache[key].min;autoType(id);recalc();return;}roadKmFull(s.pickLng,s.pickLat,s.dropLng,s.dropLat).then(function(rr){if(rr&&rr.km!=null){var _m=(rr.min!=null?Math.round(rr.min):Math.round(rr.km*(TRANSFER.avgMinPerKm||1.8)));_tripCache[key]={km:rr.km,min:_m};var s2=services.find(function(x){return x.id===id;});if(s2){s2.tripKm=rr.km;s2.tripMin=_m;autoType(id);recalc();try{saveForm();}catch(e){}}}});}
 function setDropCoords(id,lat,lng){var s=services.find(function(x){return x.id===id;});if(!s)return;s.dropLat=lat;s.dropLng=lng;computeTrip(id);}
 function applyRoad(id,km){var s=services.find(function(x){return x.id===id;});if(!s)return;s.distKm=km;s.roadKm=km;autoType(id);recalc();try{saveForm();}catch(e){}}
 function roadKm(fromLng,fromLat,toLng,toLat){return new Promise(function(res){function osrm(){fetch("https://router.project-osrm.org/route/v1/driving/"+fromLng+","+fromLat+";"+toLng+","+toLat+"?overview=false&alternatives=false&steps=false").then(function(r){return r.json();}).then(function(d){res(d&&d.code==="Ok"&&d.routes&&d.routes[0]?d.routes[0].distance/1000:null);}).catch(function(){res(null);});}if(typeof sb!=="undefined"&&sb&&sb.functions){sb.functions.invoke("route",{body:{from:[fromLng,fromLat],to:[toLng,toLat]}}).then(function(r){var km=r&&r.data&&r.data.km;if(km!=null)res(km);else osrm();}).catch(function(){osrm();});}else osrm();});}
@@ -2086,7 +2135,7 @@ function lineForSvc(s,i){
   const lug=[];
   if(Number(s.suitcase)>0)lug.push(s.suitcase+" "+(LANG==="fr"?"valise(s) soute":"hold suitcase(s)"));
   if(Number(s.cabin)>0)lug.push(s.cabin+" "+(LANG==="fr"?"bagage(s) cabine":"cabin bag(s)"));
-  const detail=`${PL(v.name)}${sl?` · ${sl}`:""} · ${s.pax} pax${st.perH?` · ${s.hours}h`:""}${lug.length?" · "+lug.join(" · "):""}${(s.tripKm!=null&&!st.perH)?" · "+Math.round(s.tripKm)+" km":""}${tollFor(s)>0?" · "+(LANG==="fr"?"péage ":"toll ")+eur(tollFor(s))+(LANG==="fr"?" inclus":" incl."):""}`;
+  const detail=`${PL(v.name)}${sl?` · ${sl}`:""} · ${s.pax} pax${st.perH?` · ${s.hours}h`:""}${lug.length?" · "+lug.join(" · "):""}${(s.tripKm!=null&&!st.perH)?" · "+Math.round(s.tripKm)+" km":""}${(s.tripMin!=null&&!st.perH)?" · ~"+Math.round(s.tripMin)+" min":""}${tollFor(s)>0?" · "+(LANG==="fr"?"péage ":"toll ")+eur(tollFor(s))+(LANG==="fr"?" inclus":" incl."):""}`;
   return {label:`${t("service")} #${i+1} — ${PL(st.r)}`,detail,route,dt:fmtRDV(s.date),price:svcPrice(s),ht:htv,vat:cust?null:Math.round(vatRate(s)*100),custom:cust,km:((s.tripKm!=null&&!st.perH)?Math.round(s.tripKm):null),toll:tollFor(s),tollOn:!!s.toll};
 }
 function toggleNotes(open){
@@ -2343,7 +2392,7 @@ const CO_DEFAULT={name:"ParisVTCDriver",form:"SASU",addr:"38 Av. Anc. Combattant
 const BK_DEFAULT={beneficiary:"PARISVTCDRIVER",iban:"FR7616958000014883777337715",bic:"QNTOFRP1XXX"};
 let CO=Object.assign({},CO_DEFAULT), BK=Object.assign({},BK_DEFAULT);
 function ibanFmt(s){return String(s||'').replace(/\s+/g,'').replace(/(.{4})/g,'$1 ').trim();}
-async function loadCompany(){try{const {data}=await sb.from('settings').select('key,value').in('key',['identity','bank']);(data||[]).forEach(r=>{if(r.key==='identity'&&r.value)CO=Object.assign({},CO_DEFAULT,r.value);if(r.key==='bank'&&r.value)BK=Object.assign({},BK_DEFAULT,r.value);});}catch(e){}}
+async function loadCompany(){try{const {data}=await sb.from('settings').select('key,value').in('key',['identity','bank','pricing']);(data||[]).forEach(r=>{if(r.key==='identity'&&r.value)CO=Object.assign({},CO_DEFAULT,r.value);if(r.key==='bank'&&r.value)BK=Object.assign({},BK_DEFAULT,r.value);if(r.key==='pricing'&&r.value)applyPricing(r.value);});}catch(e){}try{recalc();}catch(e){}}
 // Charge jsPDF uniquement quand on en a besoin (au clic), pour ne pas bloquer le premier affichage
 function ensureJsPDF(){return window.jspdf?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res();s.onerror=rej;document.head.appendChild(s);});}
 
@@ -2592,6 +2641,7 @@ function autoType(id){
   s.type=nt;
   const sel=document.querySelector("#svc-"+id+" select[onchange*=\"'type'\"]");
   if(sel) sel.value=nt;
+  rebuildSvcVeh(s);
   const st=SERVICES.find(x=>x.id===nt),hb=document.querySelector("#svc-"+id+" [data-hours]");
   if(hb) hb.style.display=(st&&st.perH)?"":"none";
   recalc(); saveForm();
