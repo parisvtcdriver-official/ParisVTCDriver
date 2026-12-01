@@ -2,8 +2,8 @@
    ParisVTCDriver — Accès réservé aux applications
    À inclure en tout premier dans le <head> de chaque appli :
    <script src="../access-gate.js" data-app="kifkif"></script>
-   La personne saisit son téléphone + un code (usage unique) généré depuis
-   l'espace admin. L'accès reste ensuite actif sur ce téléphone, jusqu'à
+   La personne saisit son téléphone + un code généré depuis l'espace admin.
+   Le code est lié au premier numéro qui l'utilise (réutilisable par ce numéro). L'accès reste ensuite actif sur ce téléphone, jusqu'à
    révocation depuis l'admin.
    ===================================================================== */
 (function () {
@@ -148,7 +148,8 @@
   var ERR = {
     phone: "Numéro de téléphone invalide.",
     code: "Code incorrect. Vérifiez le code reçu.",
-    used: "Ce code a déjà été utilisé. Demandez un nouveau code.",
+    used: "Ce code est déjà lié à un autre numéro de téléphone. Vérifiez votre numéro ou demandez un nouveau code.",
+    revoked: "Votre accès a été retiré. Demandez un nouveau code.",
     app: "Ce code n'est pas valable pour " + APPNAME + "."
   };
   function submit() {
