@@ -1108,7 +1108,6 @@ footer{border-top:1px solid var(--line-soft);background:linear-gradient(180deg,#
 <script>
 /* ---------------- DATA ---------------- */
 const VEHICLES=[
-  {id:"eco",  name:{fr:"Éco Green Hybride",en:"Eco Green Hybrid"}, seats:4, maxPax:4, base:75, perH:62, packSup:0, shape:"sedan", eco:true, img:"car-eco.jpg", ecoLabel:{fr:"Hybride Toyota",en:"Toyota Hybrid"}, desc:{fr:"Toyota, Honda ou équivalent",en:"Toyota, Honda or equivalent"}},
   {id:"electrique", name:{fr:"Électrique Premium",en:"Premium Electric"}, seats:4, maxPax:4, base:85, perH:72, packSup:0, shape:"sedan", elec:true, elecLabel:{fr:"Électrique",en:"Electric"}, img:"car-electrique.jpg", desc:{fr:"Tesla, BYD ou équivalent",en:"Tesla, BYD or equivalent"}},
   {id:"premium", name:{fr:"Berline Premium",en:"Premium Sedan"}, seats:3, maxPax:3, base:90, perH:72, packSup:25, shape:"sedan", img:"car-premium.jpg", desc:{fr:"Mercedes Classe E ou équivalent",en:"Mercedes E-Class or equivalent"}},
   {id:"van",  name:{fr:"Van Mercedes Classe V",en:"Mercedes V-Class Van"}, seats:7, maxPax:8, base:130, perH:95, packSup:35, shape:"van", img:"car-van.jpg", desc:{fr:"Mercedes Classe V ou équivalent — groupes & bagages",en:"Mercedes V-Class or equivalent — groups & luggage"}},
@@ -1646,7 +1645,7 @@ window.addEventListener("resize",()=>{clearTimeout(window._carRz);window._carRz=
 /* ---------------- SERVICES ---------------- */
 function addService(data){
   const id=++svcSeq;
-  const s=Object.assign({type:"paris",veh:"eco",baby:0,boost:0,pax:1,hours:2,date:"",pickup:"",dropoff:"",suitcase:"",cabin:""}, data||{});
+  const s=Object.assign({type:"paris",veh:"electrique",baby:0,boost:0,pax:1,hours:2,date:"",pickup:"",dropoff:"",suitcase:"",cabin:""}, data||{});
   s.id=id;services.push(s);
   const wrap=document.createElement("div");
   wrap.className="service-item";wrap.id="svc-"+id;
@@ -1757,6 +1756,7 @@ function isPackCustom(p){const pt=PACKTYPES.find(x=>x.id===p.type);return !!(pt&
 function svcPrice(s){            // returns the all-inclusive TTC price (0 for custom = on quote)
   const v=VEHICLES.find(x=>x.id===s.veh),st=SERVICES.find(x=>x.id===s.type);
   if(st&&st.custom) return 0;
+  if(!v) return 0;                 // invalid vehicle (e.g. old saved "eco") → fixed on rebuild
   if(st&&st.perH){                 // Hourly hire — unchanged
     let base= st.price[v.id]||0;
     base*=Math.max(2,s.hours||2);
@@ -1857,7 +1857,7 @@ function transferPrice(s,v){
   var coef=(km>=(TRANSFER.seuilRemiseKm||40))?(TRANSFER.coefRemise||0.8):1;
   var mini=transferZoneLocal(s)?T.minVil:T.minHors;
   var price=Math.max(mini, base*coef);
-  return Math.round((price+seatFee(s)+tollFor(s))*100)/100;
+  return Math.round(price+seatFee(s)+tollFor(s)); // whole euros (rounded to nearest)
 }
 function roadKmFull(fromLng,fromLat,toLng,toLat){return new Promise(function(res){
   function osrm(){fetch("https://router.project-osrm.org/route/v1/driving/"+fromLng+","+fromLat+";"+toLng+","+toLat+"?overview=false&alternatives=false&steps=false").then(function(r){return r.json();}).then(function(d){res(d&&d.code==="Ok"&&d.routes&&d.routes[0]?{km:d.routes[0].distance/1000,min:d.routes[0].duration/60}:null);}).catch(function(){res(null);});}
@@ -1906,7 +1906,7 @@ function updSeat(kind,id,key,val){
 }
 function addPack(data){
   const id=++packSeq;
-  const p=Object.assign({type:"disney1",veh:"eco",baby:0,boost:0,pax:1,date:"",pickup:"",dropoff:""}, data||{});
+  const p=Object.assign({type:"disney1",veh:"electrique",baby:0,boost:0,pax:1,date:"",pickup:"",dropoff:""}, data||{});
   p.id=id;packs.push(p);
   const wrap=document.createElement("div");wrap.className="service-item";wrap.id="pack-"+id;
   wrap.innerHTML=`
