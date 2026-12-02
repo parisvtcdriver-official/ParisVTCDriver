@@ -1832,6 +1832,7 @@ function updSvc(id,k,v){const s=services.find(x=>x.id===id);if(!s)return;
   const saBox=document.querySelector("#svc-"+id+" .si-addr");if(saBox)saBox.style.gridTemplateColumns=(st&&st.perH)?"1fr":"";
   if(k==="type"&&st&&st.perH){s.dropoff="";const di=document.querySelector("#addr-dropoff-"+id);if(di)di.value="";}
   if(k==="type"){rebuildSvcVeh(s);updateLug(id);}
+  if((k==="toll"||k==="date")&&s.pickLat!=null&&s.dropLat!=null){computeTrip(id);}
   recalc();saveForm();}
 const LUG_TYPES=["cdg","orly","beauvais"];
 function svcNeedsLuggage(s){
@@ -2002,11 +2003,13 @@ function nightSurcharge(dateStr){
   return inNight?(+ns.amount||0):0;
 }
 /* Sans péage (autoroute décochée) : itinéraire + long → coefficient distance/temps */
-function noTollFactor(s,which){ if(s&&s.toll) return 1; var p=(TRANSFER.noToll&&TRANSFER.noToll[which])||0; return 1+(+p||0)/100; }
+// Google donne déjà l'itinéraire réel (péage + trafic) → pas de coefficient ; OSRM/estimation → coefficients
+function noTollFactor(s,which){ if(!s||s.routeSrc==='google'||s.toll) return 1; var p=(TRANSFER.noToll&&TRANSFER.noToll[which])||0; return 1+(+p||0)/100; }
 function svcEffKm(s){ var km=Number(s.tripKm); if(!(km>0)) return 0; return km*noTollFactor(s,'kmPct'); }
-/* Durée estimée (min) ajustée selon l'heure choisie + option sans péage */
+/* Durée estimée (min) : Google = réelle ; sinon ajustée heure + sans péage */
 function svcTripMin(s){
   var base=Number(s.tripMin); if(!(base>=0)){ var km=Number(s.tripKm); base=(km>0)?km*(TRANSFER.avgMinPerKm||1.8):0; }
+  if(s&&s.routeSrc==='google') return Math.round(base);
   return Math.round(base*trafficMult(s.date)*noTollFactor(s,'minPct'));
 }
 function transferPrice(s,v){
@@ -2024,7 +2027,15 @@ function transferPrice(s,v){
   var price=Math.max(floor, base*coef) + nightSurcharge(s.date);
   return Math.round(price+seatFee(s)+tollFor(s)); // jamais sous le plancher ; +nuit ; euros entiers
 }
-/* OSRM : distance (km) + durée (min) */
+/* Google Routes API — vrai itinéraire (péage/sans péage) + durée avec trafic selon l'heure (clé restreinte au site) */
+const GMAPS_ROUTES_KEY="AIzaSyB9V0LSIQR19BAsPBQppolSbv1LP8Muud0";
+function routeGoogle(fromLat,fromLng,toLat,toLng,avoidTolls,departISO){
+  var body={origin:{location:{latLng:{latitude:fromLat,longitude:fromLng}}},destination:{location:{latLng:{latitude:toLat,longitude:toLng}}},travelMode:"DRIVE",routingPreference:"TRAFFIC_AWARE",routeModifiers:{avoidTolls:!!avoidTolls}};
+  if(departISO) body.departureTime=departISO;
+  return fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":GMAPS_ROUTES_KEY,"X-Goog-FieldMask":"routes.duration,routes.distanceMeters"},body:JSON.stringify(body)})
+    .then(function(r){return r.json();}).then(function(d){var rt=d&&d.routes&&d.routes[0];if(!rt||rt.distanceMeters==null)return null;var sec=parseInt(String(rt.duration||"0s").replace("s",""),10)||0;return {km:rt.distanceMeters/1000,min:sec/60};}).catch(function(){return null;});
+}
+/* OSRM : distance (km) + durée (min) — secours si Google indisponible */
 function roadKmFull(fromLng,fromLat,toLng,toLat){return new Promise(function(res){
   function osrm(){fetch("https://router.project-osrm.org/route/v1/driving/"+fromLng+","+fromLat+";"+toLng+","+toLat+"?overview=false&alternatives=false&steps=false").then(function(r){return r.json();}).then(function(d){res(d&&d.code==="Ok"&&d.routes&&d.routes[0]?{km:d.routes[0].distance/1000,min:d.routes[0].duration/60}:null);}).catch(function(){res(null);});}
   if(typeof sb!=="undefined"&&sb&&sb.functions){sb.functions.invoke("route",{body:{from:[fromLng,fromLat],to:[toLng,toLat]}}).then(function(r){var km=r&&r.data&&r.data.km;var mn=r&&r.data&&r.data.min;if(km!=null)res({km:km,min:(mn!=null?mn:null)});else osrm();}).catch(function(){osrm();});}else osrm();
@@ -2038,7 +2049,21 @@ function setPickCoords(id,lat,lng){var s=services.find(function(x){return x.id==
 function applyRoadPick(id,km){var s=services.find(function(x){return x.id===id;});if(!s)return;s.pickKm=km;autoType(id);recalc();try{saveForm();}catch(e){}}
 function roadDistancePick(id,lat,lng){if(lat==null)return;var key=lat.toFixed(4)+","+lng.toFixed(4)+"@"+SIEGE.lat.toFixed(4)+","+SIEGE.lng.toFixed(4);if(_roadCache[key]!=null){applyRoadPick(id,_roadCache[key]);return;}roadKm(SIEGE.lng,SIEGE.lat,lng,lat).then(function(km){if(km!=null){_roadCache[key]=km;applyRoadPick(id,km);}});}
 function geocodePick(id,label){label=(label||'').trim();if(label.length<3)return;if(_geoCache[label]){setPickCoords(id,_geoCache[label][0],_geoCache[label][1]);return;}fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(label)+'&limit=1&lang='+(LANG==='fr'?'fr':'en')+'&lat='+SIEGE.lat+'&lon='+SIEGE.lng).then(function(r){return r.json();}).then(function(d){var g=d&&d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;if(g){_geoCache[label]=[g[1],g[0]];setPickCoords(id,g[1],g[0]);}}).catch(function(){});}
-function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(!s)return;if(s.pickLat==null||s.dropLat==null){autoType(id);recalc();return;}s.tripKm=_hav(s.pickLat,s.pickLng,s.dropLat,s.dropLng);s.tripMin=Math.round(s.tripKm*(TRANSFER.avgMinPerKm||1.8));autoType(id);recalc();try{saveForm();}catch(e){}var key=s.pickLat.toFixed(4)+","+s.pickLng.toFixed(4)+">"+s.dropLat.toFixed(4)+","+s.dropLng.toFixed(4);if(_tripCache[key]!=null){s.tripKm=_tripCache[key].km;s.tripMin=_tripCache[key].min;autoType(id);recalc();return;}roadKmFull(s.pickLng,s.pickLat,s.dropLng,s.dropLat).then(function(rr){if(rr&&rr.km!=null){var _m=(rr.min!=null?Math.round(rr.min):Math.round(rr.km*(TRANSFER.avgMinPerKm||1.8)));_tripCache[key]={km:rr.km,min:_m};var s2=services.find(function(x){return x.id===id;});if(s2){s2.tripKm=rr.km;s2.tripMin=_m;autoType(id);recalc();try{saveForm();}catch(e){}}}});}
+function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(!s)return;
+  if(s.pickLat==null||s.dropLat==null){autoType(id);recalc();return;}
+  // estimation immédiate (vol d'oiseau) le temps d'obtenir l'itinéraire réel
+  s.tripKm=_hav(s.pickLat,s.pickLng,s.dropLat,s.dropLng); s.tripMin=Math.round(s.tripKm*(TRANSFER.avgMinPerKm||1.8)); s.routeSrc='est';
+  autoType(id); recalc(); try{saveForm();}catch(e){}
+  var avoid=!s.toll; var dep=null; try{ if(s.date){ var dd=new Date(s.date); if(!isNaN(dd)&&dd.getTime()>Date.now()+60000) dep=dd.toISOString(); } }catch(e){}
+  var hourBucket=dep?dep.slice(0,13):'now';
+  var key=s.pickLat.toFixed(4)+","+s.pickLng.toFixed(4)+">"+s.dropLat.toFixed(4)+","+s.dropLng.toFixed(4)+"|t"+(avoid?0:1)+"|"+hourBucket;
+  if(_tripCache[key]!=null){ s.tripKm=_tripCache[key].km; s.tripMin=_tripCache[key].min; s.routeSrc=_tripCache[key].src; autoType(id); recalc(); return; }
+  function store(km,min,src){ var m=Math.round(min!=null?min:km*(TRANSFER.avgMinPerKm||1.8)); _tripCache[key]={km:km,min:m,src:src}; var s2=services.find(function(x){return x.id===id;}); if(s2){ s2.tripKm=km; s2.tripMin=m; s2.routeSrc=src; autoType(id); recalc(); try{saveForm();}catch(e){} } }
+  routeGoogle(s.pickLat,s.pickLng,s.dropLat,s.dropLng,avoid,dep).then(function(g){
+    if(g&&g.km!=null){ store(g.km,g.min,'google'); return; }
+    roadKmFull(s.pickLng,s.pickLat,s.dropLng,s.dropLat).then(function(rr){ if(rr&&rr.km!=null) store(rr.km,rr.min,'osrm'); });
+  });
+}
 function setDropCoords(id,lat,lng){var s=services.find(function(x){return x.id===id;});if(!s)return;s.dropLat=lat;s.dropLng=lng;computeTrip(id);}
 function applyRoad(id,km){var s=services.find(function(x){return x.id===id;});if(!s)return;s.distKm=km;s.roadKm=km;autoType(id);recalc();try{saveForm();}catch(e){}}
 function roadKm(fromLng,fromLat,toLng,toLat){return new Promise(function(res){function osrm(){fetch("https://router.project-osrm.org/route/v1/driving/"+fromLng+","+fromLat+";"+toLng+","+toLat+"?overview=false&alternatives=false&steps=false").then(function(r){return r.json();}).then(function(d){res(d&&d.code==="Ok"&&d.routes&&d.routes[0]?d.routes[0].distance/1000:null);}).catch(function(){res(null);});}if(typeof sb!=="undefined"&&sb&&sb.functions){sb.functions.invoke("route",{body:{from:[fromLng,fromLat],to:[toLng,toLat]}}).then(function(r){var km=r&&r.data&&r.data.km;if(km!=null)res(km);else osrm();}).catch(function(){osrm();});}else osrm();});}
