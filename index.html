@@ -1831,6 +1831,7 @@ function updSvc(id,k,v){const s=services.find(x=>x.id===id);if(!s)return;
   const dropBox=document.querySelector("#svc-"+id+" [data-dropoff]");if(dropBox)dropBox.style.display=(st&&st.perH)?"none":"";
   const saBox=document.querySelector("#svc-"+id+" .si-addr");if(saBox)saBox.style.gridTemplateColumns=(st&&st.perH)?"1fr":"";
   if(k==="type"&&st&&st.perH){s.dropoff="";const di=document.querySelector("#addr-dropoff-"+id);if(di)di.value="";}
+  if(k==="suitcase"||k==="cabin"){ var _pv=s.veh; rebuildSvcVeh(s); if(s.veh!==_pv){ var _vn=(s.veh==='van'?'Van Mercedes Classe V':(s.veh==='premium'?'Mercedes Classe E':'Électrique Premium')); toast(LANG==="fr"?("Bagages : véhicule ajusté automatiquement → "+_vn):("Luggage: vehicle switched → "+_vn)); } }
   if(k==="type"){rebuildSvcVeh(s);updateLug(id);}
   if((k==="toll"||k==="date")&&s.pickLat!=null&&s.dropLat!=null){computeTrip(id);}
   recalc();saveForm();}
@@ -1921,11 +1922,14 @@ function rebuildPackVeh(p){
   const vsel=document.querySelector("#pack-"+p.id+" select[onchange*=\"'veh'\"]");
   if(vsel){vsel.innerHTML=packVehOptions(p,allow);vsel.value=p.veh;}
 }
+var LUG_CAP={electrique:{suitcase:3,cabin:3},premium:{suitcase:2,cabin:3},van:{suitcase:8,cabin:8}}; // capacité bagages par véhicule
+function lugAllows(id,s){ var c=LUG_CAP[id]; if(!c) return true; return (Number(s.suitcase)||0)<=c.suitcase && (Number(s.cabin)||0)<=c.cabin; }
 function rebuildSvcVeh(s){
   const st=SERVICES.find(x=>x.id===s.type); const isTransfer=!(st&&st.perH);
   let allow=allowedVehIds(s.pax);
   if(isTransfer) allow=allow.filter(id=>id!=='eco'); // Éco Green non proposée pour les transferts
-  if(!allow.length) allow=[isTransfer?'electrique':'eco'];
+  allow=allow.filter(function(id){return lugAllows(id,s);}); // capacité bagages soute/cabine
+  if(!allow.length) allow=['van'];
   if(!allow.includes(s.veh)) s.veh=allow[0];
   const vsel=document.querySelector("#svc-"+s.id+" select[onchange*=\"'veh'\"]");
   if(vsel){vsel.innerHTML=VEHICLES.filter(v=>allow.includes(v.id)).map(v=>`<option value="${v.id}"${v.id===s.veh?" selected":""}>${PL(v.name)} (${v.seats}p)</option>`).join("");vsel.value=s.veh;}
