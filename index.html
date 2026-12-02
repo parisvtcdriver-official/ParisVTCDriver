@@ -2696,9 +2696,11 @@ let svcAddrTimer={};
 function svcZone(addr){
   const x=(addr||"").toLowerCase();
   if(!x) return null;
-  if(/charles de gaulle|roissy|\bcdg\b|95700/.test(x)) return "cdg";
-  if(/\borly\b|94390/.test(x)) return "orly";
-  if(/beauvais|tillé|tille|60000/.test(x)) return "beauvais";
+  // Aéroport uniquement si l'adresse DÉSIGNE l'aéroport (pas seulement la ville / le code postal)
+  var air=/a[ée]roport|airport|terminal/.test(x);
+  if(/\bcdg\b|charles[\s\-]?de[\s\-]?gaulle|cdgval|roissyp[oô]le|cdg express/.test(x) || (air && /roissy|95700/.test(x))) return "cdg";
+  if(/\borly\b|\bory\b/.test(x)) return "orly";
+  if(/\bbva\b/.test(x) || (air && /beauvais|till[ée]/.test(x))) return "beauvais";
   if(/disneyland|marne-la-vallée|marne la vallee|chessy|77700/.test(x)) return "disney";
   if(/versailles|78000/.test(x)) return "versailles";
   if(/(?:^|\D)75\d{3}(?:\D|$)/.test(x) || /\bparis\b/.test(x)) return "paris";
