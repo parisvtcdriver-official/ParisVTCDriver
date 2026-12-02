@@ -1219,17 +1219,17 @@ function packDateSup(dateStr){ // per person surcharge on special dates
 /* all-inclusive fixed fares (€) per vehicle id */
 const SERVICES=[
   {id:"paris", r:{fr:"Paris ↔ Paris",en:"Within Paris"}, s:{fr:"intra-muros",en:"inner city"}, price:{eco:39,electrique:45,premium:59,van:65}},
-  {id:"cdg", r:{fr:"Paris ↔ Aéroport CDG",en:"Paris ↔ CDG Airport"}, s:{fr:"Roissy · ~45 min",en:"Roissy · ~45 min"}, price:{eco:80,electrique:90,premium:100,van:120}},
-  {id:"orly", r:{fr:"Paris ↔ Aéroport Orly",en:"Paris ↔ Orly Airport"}, s:{fr:"~35 min",en:"~35 min"}, price:{eco:70,electrique:80,premium:90,van:100}},
-  {id:"beauvais", r:{fr:"Paris ↔ Aéroport Beauvais",en:"Paris ↔ Beauvais Airport"}, s:{fr:"~1h15",en:"~1h15"}, price:{eco:150,electrique:170,premium:190,van:250}},
-  {id:"versailles", r:{fr:"Paris ↔ Château de Versailles",en:"Paris ↔ Palace of Versailles"}, s:{fr:"~40 min",en:"~40 min"}, price:{eco:75,electrique:85,premium:100,van:120}},
-  {id:"disney", r:{fr:"Paris ↔ Disneyland Paris",en:"Paris ↔ Disneyland Paris"}, s:{fr:"Marne-la-Vallée · ~50 min",en:"Marne-la-Vallée · ~50 min"}, price:{eco:85,electrique:95,premium:110,van:130}},
-  {id:"seaside", r:{fr:"Bord de mer · Normandie & Côte d'Opale",en:"Seaside · Normandy & Opal Coast"}, s:{fr:"prix fixe (aller)",en:"fixed price (one-way)"}, price:{eco:350,electrique:450,premium:550,van:750}, hideFare:true},
+  {id:"cdg", r:{fr:"Paris ↔ Aéroport CDG",en:"Paris ↔ CDG Airport"}, s:{fr:"Roissy · ~45 min",en:"Roissy · ~45 min"}, price:{eco:70,electrique:70,premium:90,van:110}},
+  {id:"orly", r:{fr:"Paris ↔ Aéroport Orly",en:"Paris ↔ Orly Airport"}, s:{fr:"~35 min",en:"~35 min"}, price:{eco:45,electrique:45,premium:59,van:69}},
+  {id:"beauvais", r:{fr:"Paris ↔ Aéroport Beauvais",en:"Paris ↔ Beauvais Airport"}, s:{fr:"~1h15",en:"~1h15"}, price:{eco:129,electrique:129,premium:168,van:209}},
+  {id:"versailles", r:{fr:"Paris ↔ Château de Versailles",en:"Paris ↔ Palace of Versailles"}, s:{fr:"~40 min",en:"~40 min"}, price:{eco:56,electrique:56,premium:72,van:88}},
+  {id:"disney", r:{fr:"Paris ↔ Disneyland Paris",en:"Paris ↔ Disneyland Paris"}, s:{fr:"Marne-la-Vallée · ~50 min",en:"Marne-la-Vallée · ~50 min"}, price:{eco:85,electrique:85,premium:110,van:135}},
+  {id:"seaside", r:{fr:"Bord de mer · Normandie & Côte d'Opale",en:"Seaside · Normandy & Opal Coast"}, s:{fr:"prix fixe (aller)",en:"fixed price (one-way)"}, price:{eco:350,electrique:350,premium:450,van:540}, hideFare:true},
   {id:"localcdg", r:{fr:"Trajet local → Aéroport CDG",en:"Local ride → CDG Airport"}, s:{fr:"depuis ≤ 5 km du siège · prix fixe",en:"from ≤ 5 km of base · fixed"}, price:{eco:35,electrique:45,premium:55,van:65}, local:true},
   {id:"local", r:{fr:"Trajet local · Villepinte & alentours",en:"Local ride · Villepinte area"}, s:{fr:"trajet ≤ 20 km · prix automatique",en:"trip ≤ 20 km · auto price"}, price:{eco:25,electrique:35,premium:55,van:60}, local:true},
   {id:"localparis", r:{fr:"Trajet local → Paris",en:"Local ride → Paris"}, s:{fr:"≤ 10 km du siège · prix fixe",en:"≤ 10 km from base · fixed"}, price:{eco:80,electrique:90,premium:100,van:120}},
   {id:"hourly", r:{fr:"Mise à disposition",en:"Hourly chauffeur"}, s:{fr:"par heure · 2h min.",en:"per hour · 2h min."}, price:{eco:50,electrique:55,premium:65,van:75}, perH:true},
-  {id:"custom", r:{fr:"Transfert sur-mesure",en:"Custom transfer"}, s:{fr:"sur devis",en:"on quote"}, price:{eco:90,electrique:100,premium:120,van:160}, custom:true},
+  {id:"custom", r:{fr:"Transfert",en:"Transfer"}, s:{fr:"prix au km",en:"per-km price"}, price:{eco:45,electrique:45,premium:59,van:65}},
 ];
 /* Péages — montant fixe TTC par trajet type ; sur-mesure/hourly = estimation au km (ajustable dans l'admin) */
 const TOLLS={paris:0,cdg:0,orly:0,versailles:0,disney:0,beauvais:10,seaside:30,localcdg:0,local:0,localparis:0,hourly:0};
@@ -1775,8 +1775,8 @@ function addService(data){
     </div>
     <div style="margin:-4px 0 12px"><button type="button" onclick="addReturn(${id})" style="background:rgba(201,162,74,.12);border:1px solid var(--line);color:var(--gold-2);font-weight:600;font-size:13px;padding:8px 14px;border-radius:10px;cursor:pointer">↩ <span data-l="want_return">${t('want_return')}</span></button></div>
     <div class="si-grid">
-      <div><label class="label" data-l="svc_type">${t("svc_type")}</label>
-        <select onchange="updSvc(${id},'type',this.value)">${SERVICES.map(s=>`<option value="${s.id}"${s.id==="paris"?" selected":""}>${PL(s.r)}</option>`).join("")}</select></div>
+      <div><label class="label">${LANG==='fr'?'Prestation':'Service'}</label>
+        <select onchange="updSvc(${id},'mode',this.value)"><option value="transfer">${LANG==='fr'?'Transfert':'Transfer'}</option><option value="hourly">${LANG==='fr'?'Mise à disposition':'Hourly hire'}</option></select></div>
       <div><label class="label" data-l="dt">${t("dt")}</label><input type="datetime-local" min="${minDateTime()}" onfocus="this.min=minDateTime()" onchange="updSvc(${id},'date',this.value)"></div>
       <div><label class="label" data-l="pax">${t("pax")}</label><input type="number" min="1" max="8" value="1" onchange="updSvc(${id},'pax',this.value)"></div>
       <div><label class="label" data-l="vehicle">${t("vehicle")}</label>
@@ -1792,10 +1792,11 @@ function addService(data){
       </div>
       <div data-lugnote style="font-size:12px;color:var(--gold-2);margin-top:6px">${LANG==='fr'?'Nombre de bagages requis pour les trajets aéroport / gare.':'Luggage count required for airport / station transfers.'}</div>
     </div>
+    <div id="svcinfo-${id}" data-svcinfo style="display:none;margin:6px 0 2px;font-size:13.5px;color:var(--gold-2);font-weight:600"></div>
     <div class="si-line"><span data-l="price">${t("price")}</span><b id="svcprice-${id}">€0.00</b></div>`;
   document.getElementById("services").appendChild(wrap);
   const q=sel=>wrap.querySelector(sel);
-  q("select[onchange*=\"'type'\"]").value=s.type;
+  var _md=q("select[onchange*=\"'mode'\"]"); if(_md)_md.value=(s.type==='hourly'?'hourly':'transfer');
   q("select[onchange*=\"'veh'\"]").value=s.veh;
   q("input[onchange*=\"'date'\"]").value=s.date||"";
   q("input[onchange*=\"'pax'\"]").value=s.pax;
@@ -1821,6 +1822,7 @@ function addReturn(id){
 function removeService(id){services=services.filter(s=>s.id!==id);document.getElementById("svc-"+id).remove();renumber();recalc();saveForm();}
 function renumber(){document.querySelectorAll("#services .service-item [data-tag]").forEach((el,i)=>el.textContent=`${t("service")} #${i+1}`);}
 function updSvc(id,k,v){const s=services.find(x=>x.id===id);if(!s)return;
+  if(k==="mode"){ s.type=(v==="hourly")?"hourly":(s.type==="hourly"?"paris":s.type); if(s.type!=="hourly"){autoType(id);} k="type"; v=s.type; }
   if(k==="date"&&!validDate("svc",id,v)){s.date="";recalc();saveForm();return;}
   s[k]=(k==="pax"||k==="hours")?+v:v;
   if(k==="pax"){s.pax=Math.min(8,Math.max(1,s.pax||1));const inp=document.querySelector("#svc-"+id+" input[onchange*=\"'pax'\"]");if(inp)inp.value=s.pax;rebuildSvcVeh(s);}
@@ -1942,11 +1944,14 @@ const TRANSFER_DEFAULT={
   coefRemise:0.80,    // coefficient de remise (0.80 = -20%)
   rayonLocalKm:5,     // rayon « zone locale » autour du siège (Villepinte)
   avgMinPerKm:1.8,    // estimation de durée si l'itinéraire ne renvoie pas le temps
-  veh:{
-    electrique:{km:1.80,min:0.50,minVil:35,minHors:45}, // Tesla / BYD
-    premium:{km:2.40,min:0.60,minVil:55,minHors:59},    // Mercedes Classe E
-    van:{km:3.00,min:0.70,minVil:60,minHors:65}         // Mercedes Classe V
+  traffic:{rush:1.30, night:1, normal:1}, // coefficient durée selon l'heure choisie (heures de pointe +)
+  nightSurcharge:{amount:10, from:23, to:5}, // +10 € pour une prise en charge de nuit (23h→5h)
+  veh:{               // tarif au km et à la minute par catégorie
+    electrique:{km:1.80,min:0.50}, // Tesla / BYD
+    premium:{km:2.40,min:0.60},    // Mercedes Classe E
+    van:{km:3.00,min:0.70}         // Mercedes Classe V
   }
+  // Les PLANCHERS (prix minimum « dès € ») viennent de la grille SERVICES.price (affichée en Tarifs estimés).
 };
 var TRANSFER=JSON.parse(JSON.stringify(TRANSFER_DEFAULT));
 function applyPricing(p){ if(!p||typeof p!=='object')return;
@@ -1955,7 +1960,10 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.coefRemise!=null)TRANSFER.coefRemise=+p.coefRemise;
     if(p.rayonLocalKm!=null)TRANSFER.rayonLocalKm=+p.rayonLocalKm;
     if(p.avgMinPerKm!=null)TRANSFER.avgMinPerKm=+p.avgMinPerKm;
+    if(p.traffic){TRANSFER.traffic=Object.assign({},TRANSFER.traffic,p.traffic);}
+    if(p.nightSurcharge){TRANSFER.nightSurcharge=Object.assign({},TRANSFER.nightSurcharge,p.nightSurcharge);}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
+    if(p.floors){Object.keys(p.floors).forEach(function(z){var sv=SERVICES.find(function(x){return x.id===z;});if(sv)sv.price=Object.assign({},sv.price,p.floors[z]);});}
   }catch(e){}
 }
 function transferZoneLocal(s){ var R=(TRANSFER.rayonLocalKm||5);
@@ -1963,17 +1971,53 @@ function transferZoneLocal(s){ var R=(TRANSFER.rayonLocalKm||5);
   var dd=(s.dropLat!=null)?_hav(SIEGE.lat,SIEGE.lng,s.dropLat,s.dropLng):Infinity;
   return Math.min(dp,dd)<=R;
 }
+/* Détecte le trajet pour choisir le PLANCHER (prix minimum « dès € ») */
+function floorZone(s){
+  if(seasideApplies(s)) return 'seaside';
+  var dz=svcZone(s.dropoff||''), pz=svcZone(s.pickup||'');
+  var Z=['cdg','orly','beauvais','disney','versailles'];
+  for(var i=0;i<Z.length;i++){ if(dz===Z[i]||pz===Z[i]) return Z[i]; }
+  if(transferZoneLocal(s)) return 'local';
+  return 'paris'; // Paris intra-muros ET destinations inconnues (plancher Paris intra)
+}
+/* Coefficient de durée selon l'heure choisie (trafic estimé) */
+function trafficMult(dateStr){
+  var tr=TRANSFER.traffic||{};
+  if(!dateStr) return tr.normal||1;
+  var d=new Date(dateStr); if(isNaN(d)) return tr.normal||1;
+  var h=d.getHours(), day=d.getDay(), wd=(day>=1&&day<=5);
+  if(wd && ((h>=7&&h<10)||(h>=16&&h<20))) return tr.rush||1.3;
+  if(h>=22||h<6) return tr.night||0.9;
+  return tr.normal||1;
+}
+/* Tarif heure de nuit : +X € pour une prise en charge de nuit (23h→5h) */
+function nightSurcharge(dateStr){
+  var ns=TRANSFER.nightSurcharge; if(!ns||!ns.amount) return 0;
+  if(!dateStr) return 0;
+  var d=new Date(dateStr); if(isNaN(d)) return 0;
+  var h=d.getHours(), from=(ns.from!=null?ns.from:23), to=(ns.to!=null?ns.to:5);
+  var inNight=(from<=to)?(h>=from&&h<to):(h>=from||h<to);
+  return inNight?(+ns.amount||0):0;
+}
+/* Durée estimée (min) ajustée selon l'heure choisie */
+function svcTripMin(s){
+  var base=Number(s.tripMin); if(!(base>=0)){ var km=Number(s.tripKm); base=(km>0)?km*(TRANSFER.avgMinPerKm||1.8):0; }
+  return Math.round(base*trafficMult(s.date));
+}
 function transferPrice(s,v){
   var T=TRANSFER.veh&&v&&TRANSFER.veh[v.id];
-  if(!T) return 0;                 // véhicule sans tarif transfert (ex. Éco Green) → sur devis
+  if(!T) return 0;                 // véhicule sans tarif transfert → sur devis
+  var zone=floorZone(s);
+  var zsvc=SERVICES.find(function(x){return x.id===zone;});
+  var floor=(zsvc&&zsvc.price&&zsvc.price[v.id])||0;
+  if(zone==='seaside'){ return Math.round(floor+nightSurcharge(s.date)+seatFee(s)+tollFor(s)); } // Bord de mer = prix fixe
   var km=Number(s.tripKm);
-  if(!(km>0)) return 0;            // adresses pas encore géolocalisées
-  var min=Number(s.tripMin); if(!(min>=0)) min=Math.round(km*(TRANSFER.avgMinPerKm||1.8));
+  if(!(km>0)) return 0;            // adresses pas encore géolocalisées → sur devis
+  var min=svcTripMin(s);
   var base=km*T.km + min*T.min;
   var coef=(km>=(TRANSFER.seuilRemiseKm||40))?(TRANSFER.coefRemise||0.8):1;
-  var mini=transferZoneLocal(s)?T.minVil:T.minHors;
-  var price=Math.max(mini, base*coef);
-  return Math.round(price+seatFee(s)+tollFor(s)); // euros entiers (arrondi au plus proche)
+  var price=Math.max(floor, base*coef) + nightSurcharge(s.date);
+  return Math.round(price+seatFee(s)+tollFor(s)); // jamais sous le plancher ; +nuit ; euros entiers
 }
 /* OSRM : distance (km) + durée (min) */
 function roadKmFull(fromLng,fromLat,toLng,toLat){return new Promise(function(res){
@@ -2095,7 +2139,11 @@ function computeTotals(){       // prices are TTC; VAT is included, split by rat
   let ttc=0, v10=0, v20=0;
   services.forEach(s=>{const cust=isCustom(s),ready=svcAddrReady(s);const p=(cust||!ready)?0:svcPrice(s);ttc+=p;const inc=p-p/(1+vatRate(s));
     if(vatRate(s)===0.20) v20+=inc; else v10+=inc;
-    const el=document.getElementById("svcprice-"+s.id);if(el)el.textContent=cust?t("on_quote"):(ready?eur(svcPrice(s)):"—");});
+    const el=document.getElementById("svcprice-"+s.id);if(el)el.textContent=cust?t("on_quote"):(ready?eur(svcPrice(s)):"—");
+    const _st=SERVICES.find(x=>x.id===s.type),_info=document.getElementById("svcinfo-"+s.id);
+    if(_info){ if(_st&&_st.perH){_info.style.display="none";}
+      else if(s.tripKm!=null){_info.style.display="";_info.textContent="📍 "+Math.round(s.tripKm)+" km · ~"+svcTripMin(s)+(LANG==="fr"?" min (selon trafic)":" min (traffic)");}
+      else {_info.style.display="none";} }});
   packs.forEach(p=>{const pcust=isPackCustom(p),pready=packAddrReady(p);const pr=(pcust||!pready)?0:packPrice(p);ttc+=pr;v10+=pr-pr/1.10;
     const el=document.getElementById("packprice-"+p.id);if(el)el.textContent=pcust?t("on_quote"):(pready?eur(packPrice(p)):"—");});
   ttc=Math.round(ttc*100)/100;
@@ -2135,7 +2183,7 @@ function lineForSvc(s,i){
   const lug=[];
   if(Number(s.suitcase)>0)lug.push(s.suitcase+" "+(LANG==="fr"?"valise(s) soute":"hold suitcase(s)"));
   if(Number(s.cabin)>0)lug.push(s.cabin+" "+(LANG==="fr"?"bagage(s) cabine":"cabin bag(s)"));
-  const detail=`${PL(v.name)}${sl?` · ${sl}`:""} · ${s.pax} pax${st.perH?` · ${s.hours}h`:""}${lug.length?" · "+lug.join(" · "):""}${(s.tripKm!=null&&!st.perH)?" · "+Math.round(s.tripKm)+" km":""}${(s.tripMin!=null&&!st.perH)?" · ~"+Math.round(s.tripMin)+" min":""}${tollFor(s)>0?" · "+(LANG==="fr"?"péage ":"toll ")+eur(tollFor(s))+(LANG==="fr"?" inclus":" incl."):""}`;
+  const detail=`${PL(v.name)}${sl?` · ${sl}`:""} · ${s.pax} pax${st.perH?` · ${s.hours}h`:""}${lug.length?" · "+lug.join(" · "):""}${(s.tripKm!=null&&!st.perH)?" · "+Math.round(s.tripKm)+" km":""}${(s.tripKm!=null&&!st.perH)?" · ~"+svcTripMin(s)+" min":""}${tollFor(s)>0?" · "+(LANG==="fr"?"péage ":"toll ")+eur(tollFor(s))+(LANG==="fr"?" inclus":" incl."):""}`;
   return {label:`${t("service")} #${i+1} — ${PL(st.r)}`,detail,route,dt:fmtRDV(s.date),price:svcPrice(s),ht:htv,vat:cust?null:Math.round(vatRate(s)*100),custom:cust,km:((s.tripKm!=null&&!st.perH)?Math.round(s.tripKm):null),toll:tollFor(s),tollOn:!!s.toll};
 }
 function toggleNotes(open){
