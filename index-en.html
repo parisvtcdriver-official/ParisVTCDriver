@@ -1918,7 +1918,7 @@ function nightSurcharge(dateStr){
   var inNight=(from<=to)?(h>=from&&h<to):(h>=from||h<to);
   return inNight?(+ns.amount||0):0;
 }
-function noTollFactor(s,which){ if(!s||s.routeSrc==='google'||s.toll) return 1; var p=(TRANSFER.noToll&&TRANSFER.noToll[which])||0; return 1+(+p||0)/100; }
+function noTollFactor(s,which){ if(!s||s.routeSrc==='google') return 1; if(!(tollDestFor(s)>0)) return 1; var p=(TRANSFER.noToll&&TRANSFER.noToll[which])||0; return 1+(+p||0)/100; } // secours OSRM : itinéraire sans péage simulé, seulement pour les destinations à péage
 function svcEffKm(s){ var km=Number(s.tripKm); if(!(km>0)) return 0; return km*noTollFactor(s,'kmPct'); }
 function svcTripMin(s){
   var base=Number(s.tripMin); if(!(base>=0)){ var km=Number(s.tripKm); base=(km>0)?km*(TRANSFER.avgMinPerKm||1.8):0; }
@@ -1964,7 +1964,7 @@ function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(
   if(s.pickLat==null||s.dropLat==null){autoType(id);recalc();return;}
   s.tripKm=_hav(s.pickLat,s.pickLng,s.dropLat,s.dropLng); s.tripMin=Math.round(s.tripKm*(TRANSFER.avgMinPerKm||1.8)); s.routeSrc='est';
   autoType(id); recalc(); try{saveForm();}catch(e){}
-  var avoid=!s.toll; var dep=null; try{ if(s.date){ var dd=new Date(s.date); if(!isNaN(dd)&&dd.getTime()>Date.now()+60000) dep=dd.toISOString(); } }catch(e){}
+  var avoid=true; /* prix TOUJOURS calculé sur l'itinéraire sans péage ; « Péage inclus » ajoute seulement le montant du péage */ var dep=null; try{ if(s.date){ var dd=new Date(s.date); if(!isNaN(dd)&&dd.getTime()>Date.now()+60000) dep=dd.toISOString(); } }catch(e){}
   var hourBucket=dep?dep.slice(0,13):'now';
   var key=s.pickLat.toFixed(4)+","+s.pickLng.toFixed(4)+">"+s.dropLat.toFixed(4)+","+s.dropLng.toFixed(4)+"|t"+(avoid?0:1)+"|"+hourBucket;
   if(_tripCache[key]!=null){ s.tripKm=_tripCache[key].km; s.tripMin=_tripCache[key].min; s.routeSrc=_tripCache[key].src; s.tripToll=_tripCache[key].toll; autoType(id); recalc(); return; }
