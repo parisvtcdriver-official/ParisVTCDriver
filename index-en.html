@@ -2620,9 +2620,12 @@ function svcAddr(id,which,q,kind){
         const f=(d&&d.features)||[];
         const seen=new Set(local.map(p=>p.l.toLowerCase().slice(0,12)));
         const rows=[];
+        const qNum=(q.match(/^\s*(\d+\s?[a-zA-Z]?)\b/)||[])[1]||"";
         f.forEach(x=>{const p=x.properties;
-          const name=p.name||[p.housenumber,p.street].filter(Boolean).join(" ");
+          let name=p.name||[p.housenumber,p.street].filter(Boolean).join(" ");
           if(!name)return;
+          const isStreet=(p.osm_key==="highway")||/^(rue|avenue|av\.?|bd|boulevard|quai|place|pl\.?|chemin|route|rte|all[ée]e|impasse|cours|passage|square|voie|faubourg)\b/i.test(name);
+          if(qNum && !p.housenumber && isStreet) name=qNum.trim()+" "+name;
           const sub=[(p.name&&p.street)?[p.housenumber,p.street].filter(Boolean).join(" "):"",p.postcode,p.city,(p.countrycode&&p.countrycode!=="FR")?p.country:""].filter(Boolean).join(" ");
           const label=[name,sub].filter(Boolean).join(", ");
           const key=label.toLowerCase().slice(0,12);if(seen.has(key))return;seen.add(key);
