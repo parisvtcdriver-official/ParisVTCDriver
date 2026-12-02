@@ -351,6 +351,22 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
               <tr><td class="lbl">Bord de mer (prix fixe)</td><td><input class="prc" id="pf_seaside_electrique" type="number"></td><td><input class="prc" id="pf_seaside_premium" type="number"></td><td><input class="prc" id="pf_seaside_van" type="number"></td></tr>
             </tbody>
           </table>
+          <table class="prcT">
+            <thead><tr><th style="text-align:left">Péage autoroute par destination (€, aller simple) — si « Péage inclus » coché</th><th>Montant</th></tr></thead>
+            <tbody>
+              <tr><td class="lbl">Normandie côte (Deauville, Trouville, Honfleur, Cabourg…)</td><td><input class="prc" id="pt_normandie" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Caen</td><td><input class="prc" id="pt_caen" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Rouen</td><td><input class="prc" id="pt_rouen" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Le Havre / Étretat / Fécamp</td><td><input class="prc" id="pt_lehavre" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Lille</td><td><input class="prc" id="pt_lille" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Côte d'Opale (Calais, Boulogne, Le Touquet, Berck)</td><td><input class="prc" id="pt_opale" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Amiens</td><td><input class="prc" id="pt_amiens" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Beauvais</td><td><input class="prc" id="pt_beauvais" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Reims</td><td><input class="prc" id="pt_reims" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Orléans</td><td><input class="prc" id="pt_orleans" type="number" step="0.1"></td></tr>
+              <tr><td class="lbl">Chartres</td><td><input class="prc" id="pt_chartres" type="number" step="0.1"></td></tr>
+            </tbody>
+          </table>
         </div>
         <div style="margin-top:16px;display:flex;align-items:center;gap:14px">
           <button class="btn-mini gold" onclick="savePricing()">Enregistrer les tarifs</button>
@@ -436,6 +452,7 @@ const PRICING_DEFAULT={
   nightSurcharge:{amount:10, from:23, to:5},
   noToll:{kmPct:15, minPct:20},
   bigGroup:{over:7, amount:10},
+  tollDest:{normandie:15, caen:17, rouen:8, lehavre:14, lille:22, opale:28, amiens:11, beauvais:10, reims:11, orleans:9, chartres:4},
   veh:{ electrique:{km:1.80,min:0.50}, premium:{km:2.40,min:0.60}, van:{km:3.00,min:0.70} },
   floors:{
     local:{electrique:35,premium:55,van:60}, paris:{electrique:45,premium:59,van:65},
@@ -451,6 +468,7 @@ function mergePricing(v){var P=JSON.parse(JSON.stringify(PRICING_DEFAULT)); if(v
   if(v.nightSurcharge)P.nightSurcharge=Object.assign({},P.nightSurcharge,v.nightSurcharge);
   if(v.noToll)P.noToll=Object.assign({},P.noToll,v.noToll);
   if(v.bigGroup)P.bigGroup=Object.assign({},P.bigGroup,v.bigGroup);
+  if(v.tollDest)P.tollDest=Object.assign({},P.tollDest,v.tollDest);
   if(v.veh)Object.keys(v.veh).forEach(function(k){P.veh[k]=Object.assign({},P.veh[k]||{},v.veh[k]);});
   if(v.floors)Object.keys(v.floors).forEach(function(z){P.floors[z]=Object.assign({},P.floors[z]||{},v.floors[z]);});
 } return P;}
@@ -472,6 +490,7 @@ function fillPricingForm(){var P=PRICING,g=function(id,val){var el=document.getE
   g('prRush',P.traffic&&P.traffic.rush);
   g('prNoTollKm',P.noToll&&P.noToll.kmPct); g('prNoTollMin',P.noToll&&P.noToll.minPct);
   g('prGroupOver',P.bigGroup&&P.bigGroup.over); g('prGroupAmt',P.bigGroup&&P.bigGroup.amount);
+  Object.keys(PRICING_DEFAULT.tollDest).forEach(function(k){ g('pt_'+k, P.tollDest&&P.tollDest[k]); });
   ['electrique','premium','van'].forEach(function(vk){ g('pr_'+vk+'_km',P.veh[vk]&&P.veh[vk].km); g('pr_'+vk+'_min',P.veh[vk]&&P.veh[vk].min); });
   ['local','paris','orly','versailles','cdg','disney','beauvais','seaside'].forEach(function(z){ ['electrique','premium','van'].forEach(function(vk){ g('pf_'+z+'_'+vk, P.floors[z]&&P.floors[z][vk]); }); });
 }
@@ -485,6 +504,7 @@ async function savePricing(){
     nightSurcharge:{amount:num('prNight',P.nightSurcharge.amount), from:num('prNightFrom',P.nightSurcharge.from), to:num('prNightTo',P.nightSurcharge.to)},
     noToll:{kmPct:num('prNoTollKm',P.noToll.kmPct), minPct:num('prNoTollMin',P.noToll.minPct)},
     bigGroup:{over:num('prGroupOver',P.bigGroup.over), amount:num('prGroupAmt',P.bigGroup.amount)},
+    tollDest:(function(){var o={};Object.keys(PRICING_DEFAULT.tollDest).forEach(function(k){o[k]=num('pt_'+k,(P.tollDest&&P.tollDest[k]!=null)?P.tollDest[k]:PRICING_DEFAULT.tollDest[k]);});return o;})(),
     veh:{}, floors:{}
   };
   ['electrique','premium','van'].forEach(function(vk){ value.veh[vk]={km:num('pr_'+vk+'_km',P.veh[vk].km), min:num('pr_'+vk+'_min',P.veh[vk].min)}; });

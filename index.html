@@ -1237,6 +1237,7 @@ const TOLL_PER_KM=0.10;
 function tollFor(s){
   if(!s||!s.toll) return 0;                                  // sans péage → 0 (l'itinéraire évite déjà les péages)
   if(s.routeSrc==='google' && Number(s.tripToll)>0) return Math.round(Number(s.tripToll)*100)/100; // vrai péage si Google le fournit
+  var td=tollDestFor(s); if(td>0) return td;                 // péage réel de la destination (liste modifiable dans l'Admin)
   var z=floorZone(s); if(TOLLS[z]!=null && TOLLS[z]>0) return TOLLS[z];  // péages fixes connus (Beauvais, Bord de mer)
   if(TOLLS[s.type]!=null && TOLLS[s.type]>0) return TOLLS[s.type];
   return 0;                                                  // plus d'estimation forfaitaire au km
@@ -1964,6 +1965,8 @@ const TRANSFER_DEFAULT={
   nightSurcharge:{amount:10, from:23, to:5}, // +10 € pour une prise en charge de nuit (23h→5h)
   noToll:{kmPct:15, minPct:20}, // sans péage (autoroute décochée) : itinéraire + long en distance et en temps
   bigGroup:{over:7, amount:10}, // + 10 € au prix final s'il y a plus de 7 passagers
+  // Péages réels par destination (aller simple, voiture classe 1) — appliqués si « Péage inclus » est coché
+  tollDest:{normandie:15, caen:17, rouen:8, lehavre:14, lille:22, opale:28, amiens:11, beauvais:10, reims:11, orleans:9, chartres:4},
   veh:{               // tarif au km et à la minute par catégorie
     electrique:{km:1.80,min:0.50}, // Tesla / BYD
     premium:{km:2.40,min:0.60},    // Mercedes Classe E
@@ -1982,6 +1985,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.nightSurcharge){TRANSFER.nightSurcharge=Object.assign({},TRANSFER.nightSurcharge,p.nightSurcharge);}
     if(p.noToll){TRANSFER.noToll=Object.assign({},TRANSFER.noToll,p.noToll);}
     if(p.bigGroup){TRANSFER.bigGroup=Object.assign({},TRANSFER.bigGroup,p.bigGroup);}
+    if(p.tollDest){TRANSFER.tollDest=Object.assign({},TRANSFER.tollDest,p.tollDest);}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
     if(p.floors){Object.keys(p.floors).forEach(function(z){var sv=SERVICES.find(function(x){return x.id===z;});if(sv)sv.price=Object.assign({},sv.price,p.floors[z]);});}
   }catch(e){}
@@ -2009,6 +2013,30 @@ function trafficMult(dateStr){
   if(wd && ((h>=7&&h<10)||(h>=16&&h<20))) return tr.rush||1.3;
   if(h>=22||h<6) return tr.night||0.9;
   return tr.normal||1;
+}
+/* Péages fixes par destination (mots-clés / codes postaux) */
+const TOLL_DEST=[
+  {k:"normandie",kw:["deauville","trouville","honfleur","cabourg","houlgate","villers-sur-mer","14800","14600","14390","14360","14640"]},
+  {k:"caen",kw:["caen","14000"]},
+  {k:"rouen",kw:["rouen","76000","76100"]},
+  {k:"lehavre",kw:["le havre","etretat","fecamp","76600","76790","76400"]},
+  {k:"lille",kw:["lille","roubaix","tourcoing","59000"]},
+  {k:"opale",kw:["calais","boulogne-sur-mer","le touquet","berck","62100","62200","62520","62600"]},
+  {k:"amiens",kw:["amiens","80000"]},
+  {k:"beauvais",kw:["beauvais","60000"]},
+  {k:"reims",kw:["reims","51100"]},
+  {k:"orleans",kw:["orleans","45000"]},
+  {k:"chartres",kw:["chartres","28000"]}
+];
+function _normAddr(a){return String(a||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/pas[- ]de[- ]calais/g,"");}
+function tollDestFor(s){
+  var tbl=TRANSFER.tollDest||{}; var txts=[_normAddr(s.dropoff),_normAddr(s.pickup)];
+  for(var t=0;t<txts.length;t++){ var x=txts[t]; if(!x) continue;
+    for(var i=0;i<TOLL_DEST.length;i++){ var d=TOLL_DEST[i];
+      if(d.kw.some(function(w){ return /^\d+$/.test(w) ? new RegExp("(^|\\D)"+w+"(\\D|$)").test(x) : x.indexOf(w)>=0; })) return +tbl[d.k]||0;
+    }
+  }
+  return 0;
 }
 /* Groupe : + X € s'il y a plus de N passagers */
 function bigGroupFee(s){ var b=TRANSFER.bigGroup; if(!b||!b.amount) return 0; return ((Number(s.pax)||0)>(b.over!=null?+b.over:7))?(+b.amount||0):0; }
