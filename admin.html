@@ -351,22 +351,8 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
               <tr><td class="lbl">Bord de mer (prix fixe)</td><td><input class="prc" id="pf_seaside_electrique" type="number"></td><td><input class="prc" id="pf_seaside_premium" type="number"></td><td><input class="prc" id="pf_seaside_van" type="number"></td></tr>
             </tbody>
           </table>
-          <table class="prcT">
-            <thead><tr><th style="text-align:left">Péage autoroute par destination (€, aller simple) — si « Péage inclus » coché</th><th>Montant</th></tr></thead>
-            <tbody>
-              <tr><td class="lbl">Normandie côte (Deauville, Trouville, Honfleur, Cabourg…)</td><td><input class="prc" id="pt_normandie" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Caen</td><td><input class="prc" id="pt_caen" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Rouen</td><td><input class="prc" id="pt_rouen" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Le Havre / Étretat / Fécamp</td><td><input class="prc" id="pt_lehavre" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Lille</td><td><input class="prc" id="pt_lille" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Côte d'Opale (Calais, Boulogne, Le Touquet, Berck)</td><td><input class="prc" id="pt_opale" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Amiens</td><td><input class="prc" id="pt_amiens" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Beauvais</td><td><input class="prc" id="pt_beauvais" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Reims</td><td><input class="prc" id="pt_reims" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Orléans</td><td><input class="prc" id="pt_orleans" type="number" step="0.1"></td></tr>
-              <tr><td class="lbl">Chartres</td><td><input class="prc" id="pt_chartres" type="number" step="0.1"></td></tr>
-            </tbody>
-          </table>
+          <div style="margin-top:14px;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:#9aa3b2;font-weight:600">Péage autoroute par destination (€, aller simple depuis Paris) — appliqué si « Péage inclus » est coché</div>
+          <div id="ptGrid"></div>
         </div>
         <div style="margin-top:16px;display:flex;align-items:center;gap:14px">
           <button class="btn-mini gold" onclick="savePricing()">Enregistrer les tarifs</button>
@@ -452,7 +438,7 @@ const PRICING_DEFAULT={
   nightSurcharge:{amount:10, from:23, to:5},
   noToll:{kmPct:15, minPct:20},
   bigGroup:{over:7, amount:10},
-  tollDest:{normandie:15, caen:17, rouen:8, lehavre:14, lille:22, opale:28, amiens:11, beauvais:10, reims:11, orleans:9, chartres:4},
+  tollDest:{"deauville":25,"honfleur":30,"cabourg":25,"caen":30,"rouen":19,"lehavre":25,"etretat":30,"lille":20,"calais":24,"boulogne":23,"touquet":25,"amiens":11,"beauvais":5,"reims":18,"orleans":12,"chartres":5,"lyon":42,"valence":50,"avignon":65,"aix":70,"marseille":70,"toulon":79,"sttropez":90,"cannes":85,"antibes":90,"nice":91,"monaco":95,"menton":100,"grenoble":67,"chambery":65,"annecy":65,"chamonix":55,"nimes":60,"montpellier":55,"beziers":60,"narbonne":60,"carcassonne":65,"toulouse":41,"perpignan":66,"collioure":70,"albi":50,"lourdes":90,"tarbes":85,"tours":27,"poitiers":41,"niort":45,"larochelle":49,"royan":55,"bordeaux":61,"arcachon":65,"bayonne":65,"hendaye":80,"biarritz":76,"pau":75,"angouleme":45,"limoges":18,"lemans":22,"angers":33,"nantes":44,"rennes":33,"saintmalo":35,"vannes":35,"lorient":40,"quimper":45,"brest":55,"montstmichel":30,"cherbourg":30,"troyes":12,"auxerre":12,"dijon":25,"besancon":36,"nancy":30,"metz":25,"strasbourg":45,"colmar":50,"mulhouse":48,"epinal":35},
   veh:{ electrique:{km:1.80,min:0.50}, premium:{km:2.40,min:0.60}, van:{km:3.00,min:0.70} },
   floors:{
     local:{electrique:35,premium:55,van:60}, paris:{electrique:45,premium:59,van:65},
@@ -484,7 +470,13 @@ async function loadCompany(){
   set('bkBenef',BK.beneficiary);set('bkIban',BK.iban);set('bkBic',BK.bic);
   fillPricingForm();
 }
-function fillPricingForm(){var P=PRICING,g=function(id,val){var el=document.getElementById(id);if(el)el.value=(val==null?'':val);};
+const TOLL_ADMIN=[["Normandie, Nord & Centre",[["deauville","Deauville / Trouville",25],["honfleur","Honfleur",30],["cabourg","Cabourg",25],["caen","Caen",30],["rouen","Rouen",19],["lehavre","Le Havre",25],["etretat","Étretat / Fécamp",30],["lille","Lille",20],["calais","Calais",24],["boulogne","Boulogne-sur-Mer",23],["touquet","Le Touquet / Berck",25],["amiens","Amiens",11],["beauvais","Beauvais",5],["reims","Reims",18],["orleans","Orléans",12],["chartres","Chartres",5]]],["Sud-Est & Alpes",[["lyon","Lyon",42],["valence","Valence",50],["avignon","Avignon",65],["aix","Aix-en-Provence",70],["marseille","Marseille",70],["toulon","Toulon",79],["sttropez","Saint-Tropez",90],["cannes","Cannes",85],["antibes","Antibes",90],["nice","Nice",91],["monaco","Monaco",95],["menton","Menton",100],["grenoble","Grenoble",67],["chambery","Chambéry",65],["annecy","Annecy",65],["chamonix","Chamonix",55]]],["Sud & Occitanie",[["nimes","Nîmes",60],["montpellier","Montpellier",55],["beziers","Béziers",60],["narbonne","Narbonne",60],["carcassonne","Carcassonne",65],["toulouse","Toulouse",41],["perpignan","Perpignan",66],["collioure","Collioure",70],["albi","Albi",50],["lourdes","Lourdes",90],["tarbes","Tarbes",85]]],["Sud-Ouest & Centre-Ouest",[["tours","Tours",27],["poitiers","Poitiers",41],["niort","Niort",45],["larochelle","La Rochelle",49],["royan","Royan",55],["bordeaux","Bordeaux",61],["arcachon","Arcachon",65],["bayonne","Bayonne",65],["hendaye","Hendaye",80],["biarritz","Biarritz",76],["pau","Pau",75],["angouleme","Angoulême",45],["limoges","Limoges",18]]],["Ouest & Bretagne",[["lemans","Le Mans",22],["angers","Angers",33],["nantes","Nantes",44],["rennes","Rennes",33],["saintmalo","Saint-Malo",35],["vannes","Vannes",35],["lorient","Lorient",40],["quimper","Quimper",45],["brest","Brest",55],["montstmichel","Mont-Saint-Michel",30],["cherbourg","Cherbourg",30]]],["Est & Bourgogne",[["troyes","Troyes",12],["auxerre","Auxerre",12],["dijon","Dijon",25],["besancon","Besançon",36],["nancy","Nancy",30],["metz","Metz",25],["strasbourg","Strasbourg",45],["colmar","Colmar",50],["mulhouse","Mulhouse",48],["epinal","Épinal",35]]]];
+function buildTollGrid(){var box=document.getElementById('ptGrid');if(!box||box.dataset.built)return;var h='';
+  TOLL_ADMIN.forEach(function(g){h+='<div style="margin:12px 0 4px;color:var(--gold-2);font-weight:700;font-size:13px">'+g[0]+'</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px">';
+    g[1].forEach(function(r){h+='<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--txt)"><span>'+r[1]+'</span><input class="prc" id="pt_'+r[0]+'" type="number" step="0.1" min="0"></label>';});
+    h+='</div>';});
+  box.innerHTML=h;box.dataset.built='1';}
+function fillPricingForm(){buildTollGrid();var P=PRICING,g=function(id,val){var el=document.getElementById(id);if(el)el.value=(val==null?'':val);};
   g('prSeuil',P.seuilRemiseKm); g('prRemise',Math.round((1-(P.coefRemise||0.8))*100)); g('prRayon',P.rayonLocalKm); g('prAvg',P.avgMinPerKm);
   g('prNight',P.nightSurcharge&&P.nightSurcharge.amount); g('prNightFrom',P.nightSurcharge&&P.nightSurcharge.from); g('prNightTo',P.nightSurcharge&&P.nightSurcharge.to);
   g('prRush',P.traffic&&P.traffic.rush);

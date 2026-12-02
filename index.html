@@ -1966,7 +1966,7 @@ const TRANSFER_DEFAULT={
   noToll:{kmPct:15, minPct:20}, // sans péage (autoroute décochée) : itinéraire + long en distance et en temps
   bigGroup:{over:7, amount:10}, // + 10 € au prix final s'il y a plus de 7 passagers
   // Péages réels par destination (aller simple, voiture classe 1) — appliqués si « Péage inclus » est coché
-  tollDest:{normandie:15, caen:17, rouen:8, lehavre:14, lille:22, opale:28, amiens:11, beauvais:10, reims:11, orleans:9, chartres:4},
+  tollDest:{"deauville":25,"honfleur":30,"cabourg":25,"caen":30,"rouen":19,"lehavre":25,"etretat":30,"lille":20,"calais":24,"boulogne":23,"touquet":25,"amiens":11,"beauvais":5,"reims":18,"orleans":12,"chartres":5,"lyon":42,"valence":50,"avignon":65,"aix":70,"marseille":70,"toulon":79,"sttropez":90,"cannes":85,"antibes":90,"nice":91,"monaco":95,"menton":100,"grenoble":67,"chambery":65,"annecy":65,"chamonix":55,"nimes":60,"montpellier":55,"beziers":60,"narbonne":60,"carcassonne":65,"toulouse":41,"perpignan":66,"collioure":70,"albi":50,"lourdes":90,"tarbes":85,"tours":27,"poitiers":41,"niort":45,"larochelle":49,"royan":55,"bordeaux":61,"arcachon":65,"bayonne":65,"hendaye":80,"biarritz":76,"pau":75,"angouleme":45,"limoges":18,"lemans":22,"angers":33,"nantes":44,"rennes":33,"saintmalo":35,"vannes":35,"lorient":40,"quimper":45,"brest":55,"montstmichel":30,"cherbourg":30,"troyes":12,"auxerre":12,"dijon":25,"besancon":36,"nancy":30,"metz":25,"strasbourg":45,"colmar":50,"mulhouse":48,"epinal":35},
   veh:{               // tarif au km et à la minute par catégorie
     electrique:{km:1.80,min:0.50}, // Tesla / BYD
     premium:{km:2.40,min:0.60},    // Mercedes Classe E
@@ -2014,27 +2014,14 @@ function trafficMult(dateStr){
   if(h>=22||h<6) return tr.night||0.9;
   return tr.normal||1;
 }
-/* Péages fixes par destination (mots-clés / codes postaux) */
-const TOLL_DEST=[
-  {k:"normandie",kw:["deauville","trouville","honfleur","cabourg","houlgate","villers-sur-mer","14800","14600","14390","14360","14640"]},
-  {k:"caen",kw:["caen","14000"]},
-  {k:"rouen",kw:["rouen","76000","76100"]},
-  {k:"lehavre",kw:["le havre","etretat","fecamp","76600","76790","76400"]},
-  {k:"lille",kw:["lille","roubaix","tourcoing","59000"]},
-  {k:"opale",kw:["calais","boulogne-sur-mer","le touquet","berck","62100","62200","62520","62600"]},
-  {k:"amiens",kw:["amiens","80000"]},
-  {k:"beauvais",kw:["beauvais","60000"]},
-  {k:"reims",kw:["reims","51100"]},
-  {k:"orleans",kw:["orleans","45000"]},
-  {k:"chartres",kw:["chartres","28000"]}
-];
-function _normAddr(a){return String(a||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/pas[- ]de[- ]calais/g,"");}
+const TOLL_DEST=[{"k":"deauville","kw":["deauville","trouville"]},{"k":"honfleur","kw":["honfleur"]},{"k":"cabourg","kw":["cabourg","houlgate"]},{"k":"caen","kw":["caen"]},{"k":"rouen","kw":["rouen"]},{"k":"lehavre","kw":["le havre"]},{"k":"etretat","kw":["etretat","fecamp"]},{"k":"lille","kw":["lille","roubaix","tourcoing"]},{"k":"calais","kw":["calais"]},{"k":"boulogne","kw":["boulogne-sur-mer"]},{"k":"touquet","kw":["le touquet","touquet","berck"]},{"k":"amiens","kw":["amiens"]},{"k":"beauvais","kw":["beauvais"]},{"k":"reims","kw":["reims"]},{"k":"orleans","kw":["orleans"]},{"k":"chartres","kw":["chartres"]},{"k":"lyon","kw":["lyon"]},{"k":"valence","kw":["valence"]},{"k":"avignon","kw":["avignon"]},{"k":"aix","kw":["aix-en-provence"]},{"k":"marseille","kw":["marseille"]},{"k":"toulon","kw":["toulon"]},{"k":"sttropez","kw":["saint-tropez"]},{"k":"cannes","kw":["cannes"]},{"k":"antibes","kw":["antibes","juan-les-pins"]},{"k":"nice","kw":["nice"]},{"k":"monaco","kw":["monaco","monte-carlo"]},{"k":"menton","kw":["menton"]},{"k":"grenoble","kw":["grenoble"]},{"k":"chambery","kw":["chambery"]},{"k":"annecy","kw":["annecy"]},{"k":"chamonix","kw":["chamonix"]},{"k":"nimes","kw":["nimes"]},{"k":"montpellier","kw":["montpellier"]},{"k":"beziers","kw":["beziers"]},{"k":"narbonne","kw":["narbonne"]},{"k":"carcassonne","kw":["carcassonne"]},{"k":"toulouse","kw":["toulouse"]},{"k":"perpignan","kw":["perpignan"]},{"k":"collioure","kw":["collioure"]},{"k":"albi","kw":["albi"]},{"k":"lourdes","kw":["lourdes"]},{"k":"tarbes","kw":["tarbes"]},{"k":"tours","kw":["tours"]},{"k":"poitiers","kw":["poitiers"]},{"k":"niort","kw":["niort"]},{"k":"larochelle","kw":["la rochelle"]},{"k":"royan","kw":["royan"]},{"k":"bordeaux","kw":["bordeaux"]},{"k":"arcachon","kw":["arcachon"]},{"k":"bayonne","kw":["bayonne"]},{"k":"hendaye","kw":["hendaye"]},{"k":"biarritz","kw":["biarritz"]},{"k":"pau","kw":["pau"]},{"k":"angouleme","kw":["angouleme"]},{"k":"limoges","kw":["limoges"]},{"k":"lemans","kw":["le mans"]},{"k":"angers","kw":["angers"]},{"k":"nantes","kw":["nantes"]},{"k":"rennes","kw":["rennes"]},{"k":"saintmalo","kw":["saint-malo"]},{"k":"vannes","kw":["vannes"]},{"k":"lorient","kw":["lorient"]},{"k":"quimper","kw":["quimper"]},{"k":"brest","kw":["brest"]},{"k":"montstmichel","kw":["mont-saint-michel"]},{"k":"cherbourg","kw":["cherbourg"]},{"k":"troyes","kw":["troyes"]},{"k":"auxerre","kw":["auxerre"]},{"k":"dijon","kw":["dijon"]},{"k":"besancon","kw":["besancon"]},{"k":"nancy","kw":["nancy"]},{"k":"metz","kw":["metz"]},{"k":"strasbourg","kw":["strasbourg"]},{"k":"colmar","kw":["colmar"]},{"k":"mulhouse","kw":["mulhouse"]},{"k":"epinal","kw":["epinal"]}];
+function _normAddr(a){return String(a||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/pas[- ]de[- ]calais/g,"");}
+function _isIdf(x){ if(/(^|\D)(75|77|78|91|92|93|94|95)\d{3}(\D|$)/.test(x)) return true; return /(^|[^a-z])paris([^a-z]|$)/.test(x) && !/(^|\D)\d{5}(\D|$)/.test(x); }
+function _kwMatch(x,w){ if(/^\d+$/.test(w)) return new RegExp("(^|\\D)"+w+"(\\D|$)").test(x); var e=w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); return new RegExp("(^|[^a-z0-9])"+e+"([^a-z0-9]|$)").test(x); }
 function tollDestFor(s){
   var tbl=TRANSFER.tollDest||{}; var txts=[_normAddr(s.dropoff),_normAddr(s.pickup)];
-  for(var t=0;t<txts.length;t++){ var x=txts[t]; if(!x) continue;
-    for(var i=0;i<TOLL_DEST.length;i++){ var d=TOLL_DEST[i];
-      if(d.kw.some(function(w){ return /^\d+$/.test(w) ? new RegExp("(^|\\D)"+w+"(\\D|$)").test(x) : x.indexOf(w)>=0; })) return +tbl[d.k]||0;
-    }
+  for(var t=0;t<txts.length;t++){ var x=txts[t]; if(!x||_isIdf(x)) continue;   // Paris / Île-de-France : jamais de péage
+    for(var i=0;i<TOLL_DEST.length;i++){ var d=TOLL_DEST[i]; if(d.kw.some(function(w){return _kwMatch(x,w);})) return +tbl[d.k]||0; }
   }
   return 0;
 }
