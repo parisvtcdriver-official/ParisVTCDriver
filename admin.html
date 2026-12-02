@@ -313,6 +313,47 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
         </div>
       </div>
       <div class="card" style="padding:22px 26px">
+        <style>#param .prc{width:74px;background:var(--navy-2);border:1px solid var(--line-soft);border-radius:7px;color:var(--txt);padding:6px 7px;font-size:13px;text-align:right}#param table.prcT{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}#param table.prcT th{color:#9aa3b2;font-weight:600;text-align:center;padding:6px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}#param table.prcT td{padding:5px 6px;text-align:center}#param table.prcT td.lbl{text-align:left;color:var(--txt)}</style>
+        <h2 style="font-size:15px;margin-bottom:4px">🚗 Tarifs des transferts (calcul automatique)</h2>
+        <div class="sub2" style="margin-bottom:14px">Prix = distance × tarif/km + durée × tarif/min, remise automatique dès le seuil, jamais sous le prix minimum du trajet. Modifiez puis Enregistrer.</div>
+        <div class="kpis" style="grid-template-columns:repeat(3,1fr);gap:14px">
+          <label class="fld"><span>Seuil remise (km)</span><input id="prSeuil" type="number" min="0" step="1"></label>
+          <label class="fld"><span>Remise (%)</span><input id="prRemise" type="number" min="0" max="100" step="1"></label>
+          <label class="fld"><span>Rayon zone locale (km)</span><input id="prRayon" type="number" min="0" step="1"></label>
+          <label class="fld"><span>Supplément nuit (€)</span><input id="prNight" type="number" min="0" step="1"></label>
+          <label class="fld"><span>Nuit de (h)</span><input id="prNightFrom" type="number" min="0" max="23" step="1"></label>
+          <label class="fld"><span>Nuit à (h)</span><input id="prNightTo" type="number" min="0" max="23" step="1"></label>
+          <label class="fld"><span>Coeff. heure de pointe</span><input id="prRush" type="number" min="1" step="0.05"></label>
+          <label class="fld"><span>Durée estimée (min/km)</span><input id="prAvg" type="number" min="0" step="0.1"></label>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="prcT">
+            <thead><tr><th style="text-align:left">Tarif au km / minute</th><th>Électrique</th><th>Classe E</th><th>Van</th></tr></thead>
+            <tbody>
+              <tr><td class="lbl">€ / km</td><td><input class="prc" id="pr_electrique_km" type="number" step="0.01"></td><td><input class="prc" id="pr_premium_km" type="number" step="0.01"></td><td><input class="prc" id="pr_van_km" type="number" step="0.01"></td></tr>
+              <tr><td class="lbl">€ / minute</td><td><input class="prc" id="pr_electrique_min" type="number" step="0.01"></td><td><input class="prc" id="pr_premium_min" type="number" step="0.01"></td><td><input class="prc" id="pr_van_min" type="number" step="0.01"></td></tr>
+            </tbody>
+          </table>
+          <table class="prcT">
+            <thead><tr><th style="text-align:left">Prix minimum par trajet (€)</th><th>Électrique</th><th>Classe E</th><th>Van</th></tr></thead>
+            <tbody>
+              <tr><td class="lbl">Local · Villepinte & alentours</td><td><input class="prc" id="pf_local_electrique" type="number"></td><td><input class="prc" id="pf_local_premium" type="number"></td><td><input class="prc" id="pf_local_van" type="number"></td></tr>
+              <tr><td class="lbl">Paris intra / destination inconnue</td><td><input class="prc" id="pf_paris_electrique" type="number"></td><td><input class="prc" id="pf_paris_premium" type="number"></td><td><input class="prc" id="pf_paris_van" type="number"></td></tr>
+              <tr><td class="lbl">Aéroport Orly</td><td><input class="prc" id="pf_orly_electrique" type="number"></td><td><input class="prc" id="pf_orly_premium" type="number"></td><td><input class="prc" id="pf_orly_van" type="number"></td></tr>
+              <tr><td class="lbl">Château de Versailles</td><td><input class="prc" id="pf_versailles_electrique" type="number"></td><td><input class="prc" id="pf_versailles_premium" type="number"></td><td><input class="prc" id="pf_versailles_van" type="number"></td></tr>
+              <tr><td class="lbl">Aéroport CDG</td><td><input class="prc" id="pf_cdg_electrique" type="number"></td><td><input class="prc" id="pf_cdg_premium" type="number"></td><td><input class="prc" id="pf_cdg_van" type="number"></td></tr>
+              <tr><td class="lbl">Disneyland Paris</td><td><input class="prc" id="pf_disney_electrique" type="number"></td><td><input class="prc" id="pf_disney_premium" type="number"></td><td><input class="prc" id="pf_disney_van" type="number"></td></tr>
+              <tr><td class="lbl">Aéroport Beauvais</td><td><input class="prc" id="pf_beauvais_electrique" type="number"></td><td><input class="prc" id="pf_beauvais_premium" type="number"></td><td><input class="prc" id="pf_beauvais_van" type="number"></td></tr>
+              <tr><td class="lbl">Bord de mer (prix fixe)</td><td><input class="prc" id="pf_seaside_electrique" type="number"></td><td><input class="prc" id="pf_seaside_premium" type="number"></td><td><input class="prc" id="pf_seaside_van" type="number"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:16px;display:flex;align-items:center;gap:14px">
+          <button class="btn-mini gold" onclick="savePricing()">Enregistrer les tarifs</button>
+          <span id="prMsg" class="sub2"></span>
+        </div>
+      </div>
+      <div class="card" style="padding:22px 26px">
         <h2 style="font-size:15px;margin-bottom:6px">🎁 Code de bienvenue à l'inscription</h2>
         <div class="sub2" style="margin-bottom:14px">Quand c'est activé, chaque nouveau client reçoit automatiquement par e-mail, à sa première connexion, un code cadeau utilisable <b>une seule fois</b>, sans date d'expiration. Un seul code par compte.</div>
         <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
@@ -385,16 +426,61 @@ let ME=null, PROFILES={}, BOOKINGS=[], PARTS=[], PROMOS=[], REVIEWS=[], RESA_FIL
 // ---- Identité société & coordonnées bancaires (source : table settings, défauts ci-dessous) ----
 const CO_DEFAULT={name:"ParisVTCDriver",form:"SASU",addr:"38 Av. Anc. Combattants Afrique Nord, 93420 Villepinte",siret:"934505702",tva:"FR32934505702",phone:"+33 7 49 19 83 18",site:"www.parisvtcdriver.com",email:"ParisVTCdriver@gmail.com"};
 const BK_DEFAULT={beneficiary:"PARISVTCDRIVER",iban:"FR7616958000014883777337715",bic:"QNTOFRP1XXX"};
+const PRICING_DEFAULT={
+  seuilRemiseKm:40, coefRemise:0.80, rayonLocalKm:5, avgMinPerKm:1.8,
+  traffic:{rush:1.30, night:1, normal:1},
+  nightSurcharge:{amount:10, from:23, to:5},
+  veh:{ electrique:{km:1.80,min:0.50}, premium:{km:2.40,min:0.60}, van:{km:3.00,min:0.70} },
+  floors:{
+    local:{electrique:35,premium:55,van:60}, paris:{electrique:45,premium:59,van:65},
+    orly:{electrique:45,premium:59,van:69}, versailles:{electrique:56,premium:72,van:88},
+    cdg:{electrique:70,premium:90,van:110}, disney:{electrique:85,premium:110,van:135},
+    beauvais:{electrique:129,premium:168,van:209}, seaside:{electrique:350,premium:450,van:540}
+  }
+};
+let PRICING=JSON.parse(JSON.stringify(PRICING_DEFAULT));
+function mergePricing(v){var P=JSON.parse(JSON.stringify(PRICING_DEFAULT)); if(v&&typeof v==='object'){
+  ['seuilRemiseKm','coefRemise','rayonLocalKm','avgMinPerKm'].forEach(function(k){if(v[k]!=null)P[k]=+v[k];});
+  if(v.traffic)P.traffic=Object.assign({},P.traffic,v.traffic);
+  if(v.nightSurcharge)P.nightSurcharge=Object.assign({},P.nightSurcharge,v.nightSurcharge);
+  if(v.veh)Object.keys(v.veh).forEach(function(k){P.veh[k]=Object.assign({},P.veh[k]||{},v.veh[k]);});
+  if(v.floors)Object.keys(v.floors).forEach(function(z){P.floors[z]=Object.assign({},P.floors[z]||{},v.floors[z]);});
+} return P;}
 let CO=Object.assign({},CO_DEFAULT), BK=Object.assign({},BK_DEFAULT);
 function ibanFmt(s){return String(s||'').replace(/\s+/g,'').replace(/(.{4})/g,'$1 ').trim();}
 async function loadCompany(){
   try{
-    const {data}=await sb.from('settings').select('key,value').in('key',['identity','bank']);
-    (data||[]).forEach(r=>{ if(r.key==='identity'&&r.value) CO=Object.assign({},CO_DEFAULT,r.value); if(r.key==='bank'&&r.value) BK=Object.assign({},BK_DEFAULT,r.value); });
+    const {data}=await sb.from('settings').select('key,value').in('key',['identity','bank','pricing']);
+    (data||[]).forEach(r=>{ if(r.key==='identity'&&r.value) CO=Object.assign({},CO_DEFAULT,r.value); if(r.key==='bank'&&r.value) BK=Object.assign({},BK_DEFAULT,r.value); if(r.key==='pricing'&&r.value) PRICING=mergePricing(r.value); });
   }catch(e){}
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=(val==null?'':val);};
   set('idName',CO.name);set('idForm',CO.form);set('idSiret',CO.siret);set('idTva',CO.tva);set('idAddr',CO.addr);set('idPhone',CO.phone);set('idSite',CO.site);set('idEmail',CO.email);
   set('bkBenef',BK.beneficiary);set('bkIban',BK.iban);set('bkBic',BK.bic);
+  fillPricingForm();
+}
+function fillPricingForm(){var P=PRICING,g=function(id,val){var el=document.getElementById(id);if(el)el.value=(val==null?'':val);};
+  g('prSeuil',P.seuilRemiseKm); g('prRemise',Math.round((1-(P.coefRemise||0.8))*100)); g('prRayon',P.rayonLocalKm); g('prAvg',P.avgMinPerKm);
+  g('prNight',P.nightSurcharge&&P.nightSurcharge.amount); g('prNightFrom',P.nightSurcharge&&P.nightSurcharge.from); g('prNightTo',P.nightSurcharge&&P.nightSurcharge.to);
+  g('prRush',P.traffic&&P.traffic.rush);
+  ['electrique','premium','van'].forEach(function(vk){ g('pr_'+vk+'_km',P.veh[vk]&&P.veh[vk].km); g('pr_'+vk+'_min',P.veh[vk]&&P.veh[vk].min); });
+  ['local','paris','orly','versailles','cdg','disney','beauvais','seaside'].forEach(function(z){ ['electrique','premium','van'].forEach(function(vk){ g('pf_'+z+'_'+vk, P.floors[z]&&P.floors[z][vk]); }); });
+}
+async function savePricing(){
+  var P=PRICING, num=function(id,fb){var el=document.getElementById(id);if(!el)return fb;var x=parseFloat(String(el.value).replace(',','.'));return isNaN(x)?fb:x;};
+  var rem=num('prRemise',Math.round((1-(P.coefRemise||0.8))*100));
+  var value={
+    seuilRemiseKm:num('prSeuil',P.seuilRemiseKm), coefRemise:Math.round((1-rem/100)*100)/100,
+    rayonLocalKm:num('prRayon',P.rayonLocalKm), avgMinPerKm:num('prAvg',P.avgMinPerKm),
+    traffic:{rush:num('prRush',P.traffic.rush), night:1, normal:1},
+    nightSurcharge:{amount:num('prNight',P.nightSurcharge.amount), from:num('prNightFrom',P.nightSurcharge.from), to:num('prNightTo',P.nightSurcharge.to)},
+    veh:{}, floors:{}
+  };
+  ['electrique','premium','van'].forEach(function(vk){ value.veh[vk]={km:num('pr_'+vk+'_km',P.veh[vk].km), min:num('pr_'+vk+'_min',P.veh[vk].min)}; });
+  ['local','paris','orly','versailles','cdg','disney','beauvais','seaside'].forEach(function(z){ value.floors[z]={electrique:num('pf_'+z+'_electrique',P.floors[z].electrique), premium:num('pf_'+z+'_premium',P.floors[z].premium), van:num('pf_'+z+'_van',P.floors[z].van)}; });
+  var m=document.getElementById('prMsg');
+  const {error}=await sb.from('settings').upsert({key:'pricing',value,updated_at:new Date().toISOString()},{onConflict:'key'});
+  if(error){ if(m){m.textContent='Erreur : '+error.message;m.style.color='var(--red)';} return; }
+  PRICING=mergePricing(value); if(m){m.textContent='Enregistré ✓';m.style.color='var(--green)';} toast('Tarifs transferts mis à jour ✓');
 }
 async function saveIdentity(){
   const g=id=>(document.getElementById(id).value||'').trim();
