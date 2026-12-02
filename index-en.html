@@ -1153,8 +1153,9 @@ const TOLLS={paris:0,cdg:0,orly:0,versailles:0,disney:0,beauvais:10,seaside:30,l
 const TOLL_PER_KM=0.10;
 function tollFor(s){
   if(!s||!s.toll) return 0;                                  // no toll → 0 (route already avoids tolls)
-  if(s.routeSrc==='google' && s.tripToll!=null) return Math.round((Number(s.tripToll)||0)*100)/100; // real toll from Google
-  if(TOLLS[s.type]!=null && TOLLS[s.type]>0) return TOLLS[s.type]; // known fixed tolls (Beauvais, seaside) fallback
+  if(s.routeSrc==='google' && Number(s.tripToll)>0) return Math.round(Number(s.tripToll)*100)/100; // real toll if Google provides it
+  var z=floorZone(s); if(TOLLS[z]!=null && TOLLS[z]>0) return TOLLS[z];  // known fixed tolls (Beauvais, seaside)
+  if(TOLLS[s.type]!=null && TOLLS[s.type]>0) return TOLLS[s.type];
   return 0;                                                  // no flat per-km estimate anymore
 }
 const CHAUFFEURS=[

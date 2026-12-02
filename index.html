@@ -1236,8 +1236,9 @@ const TOLLS={paris:0,cdg:0,orly:0,versailles:0,disney:0,beauvais:10,seaside:30,l
 const TOLL_PER_KM=0.10;
 function tollFor(s){
   if(!s||!s.toll) return 0;                                  // sans péage → 0 (l'itinéraire évite déjà les péages)
-  if(s.routeSrc==='google' && s.tripToll!=null) return Math.round((Number(s.tripToll)||0)*100)/100; // vrai péage calculé par Google
-  if(TOLLS[s.type]!=null && TOLLS[s.type]>0) return TOLLS[s.type]; // forfaits connus (Beauvais, Bord de mer) en secours
+  if(s.routeSrc==='google' && Number(s.tripToll)>0) return Math.round(Number(s.tripToll)*100)/100; // vrai péage si Google le fournit
+  var z=floorZone(s); if(TOLLS[z]!=null && TOLLS[z]>0) return TOLLS[z];  // péages fixes connus (Beauvais, Bord de mer)
+  if(TOLLS[s.type]!=null && TOLLS[s.type]>0) return TOLLS[s.type];
   return 0;                                                  // plus d'estimation forfaitaire au km
 }
 const CHAUFFEURS=[
