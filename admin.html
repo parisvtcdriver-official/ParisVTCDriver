@@ -327,6 +327,8 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
           <label class="fld"><span>Durée estimée (min/km)</span><input id="prAvg" type="number" min="0" step="0.1"></label>
           <label class="fld"><span>Sans péage · distance +%</span><input id="prNoTollKm" type="number" min="0" step="1"></label>
           <label class="fld"><span>Sans péage · temps +%</span><input id="prNoTollMin" type="number" min="0" step="1"></label>
+          <label class="fld"><span>Groupe : au-delà de (passagers)</span><input id="prGroupOver" type="number" min="1" step="1"></label>
+          <label class="fld"><span>Groupe : supplément (€)</span><input id="prGroupAmt" type="number" min="0" step="1"></label>
         </div>
         <div style="overflow-x:auto">
           <table class="prcT">
@@ -433,6 +435,7 @@ const PRICING_DEFAULT={
   traffic:{rush:1.30, night:1, normal:1},
   nightSurcharge:{amount:10, from:23, to:5},
   noToll:{kmPct:15, minPct:20},
+  bigGroup:{over:7, amount:10},
   veh:{ electrique:{km:1.80,min:0.50}, premium:{km:2.40,min:0.60}, van:{km:3.00,min:0.70} },
   floors:{
     local:{electrique:35,premium:55,van:60}, paris:{electrique:45,premium:59,van:65},
@@ -447,6 +450,7 @@ function mergePricing(v){var P=JSON.parse(JSON.stringify(PRICING_DEFAULT)); if(v
   if(v.traffic)P.traffic=Object.assign({},P.traffic,v.traffic);
   if(v.nightSurcharge)P.nightSurcharge=Object.assign({},P.nightSurcharge,v.nightSurcharge);
   if(v.noToll)P.noToll=Object.assign({},P.noToll,v.noToll);
+  if(v.bigGroup)P.bigGroup=Object.assign({},P.bigGroup,v.bigGroup);
   if(v.veh)Object.keys(v.veh).forEach(function(k){P.veh[k]=Object.assign({},P.veh[k]||{},v.veh[k]);});
   if(v.floors)Object.keys(v.floors).forEach(function(z){P.floors[z]=Object.assign({},P.floors[z]||{},v.floors[z]);});
 } return P;}
@@ -467,6 +471,7 @@ function fillPricingForm(){var P=PRICING,g=function(id,val){var el=document.getE
   g('prNight',P.nightSurcharge&&P.nightSurcharge.amount); g('prNightFrom',P.nightSurcharge&&P.nightSurcharge.from); g('prNightTo',P.nightSurcharge&&P.nightSurcharge.to);
   g('prRush',P.traffic&&P.traffic.rush);
   g('prNoTollKm',P.noToll&&P.noToll.kmPct); g('prNoTollMin',P.noToll&&P.noToll.minPct);
+  g('prGroupOver',P.bigGroup&&P.bigGroup.over); g('prGroupAmt',P.bigGroup&&P.bigGroup.amount);
   ['electrique','premium','van'].forEach(function(vk){ g('pr_'+vk+'_km',P.veh[vk]&&P.veh[vk].km); g('pr_'+vk+'_min',P.veh[vk]&&P.veh[vk].min); });
   ['local','paris','orly','versailles','cdg','disney','beauvais','seaside'].forEach(function(z){ ['electrique','premium','van'].forEach(function(vk){ g('pf_'+z+'_'+vk, P.floors[z]&&P.floors[z][vk]); }); });
 }
@@ -479,6 +484,7 @@ async function savePricing(){
     traffic:{rush:num('prRush',P.traffic.rush), night:1, normal:1},
     nightSurcharge:{amount:num('prNight',P.nightSurcharge.amount), from:num('prNightFrom',P.nightSurcharge.from), to:num('prNightTo',P.nightSurcharge.to)},
     noToll:{kmPct:num('prNoTollKm',P.noToll.kmPct), minPct:num('prNoTollMin',P.noToll.minPct)},
+    bigGroup:{over:num('prGroupOver',P.bigGroup.over), amount:num('prGroupAmt',P.bigGroup.amount)},
     veh:{}, floors:{}
   };
   ['electrique','premium','van'].forEach(function(vk){ value.veh[vk]={km:num('pr_'+vk+'_km',P.veh[vk].km), min:num('pr_'+vk+'_min',P.veh[vk].min)}; });

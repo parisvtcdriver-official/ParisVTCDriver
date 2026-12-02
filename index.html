@@ -1235,12 +1235,10 @@ const SERVICES=[
 const TOLLS={paris:0,cdg:0,orly:0,versailles:0,disney:0,beauvais:10,seaside:30,localcdg:0,local:0,localparis:0,hourly:0};
 const TOLL_PER_KM=0.10;
 function tollFor(s){
-  if(!s||!s.toll) return 0;
-  var st=SERVICES.find(function(x){return x.id===s.type;});
-  if(st&&st.custom) return 0;
-  if(TOLLS[s.type]!=null) return TOLLS[s.type];
-  var km=Number(s.tripKm)||0;
-  return Math.round(km*TOLL_PER_KM*100)/100;
+  if(!s||!s.toll) return 0;                                  // sans péage → 0 (l'itinéraire évite déjà les péages)
+  if(s.routeSrc==='google' && s.tripToll!=null) return Math.round((Number(s.tripToll)||0)*100)/100; // vrai péage calculé par Google
+  if(TOLLS[s.type]!=null && TOLLS[s.type]>0) return TOLLS[s.type]; // forfaits connus (Beauvais, Bord de mer) en secours
+  return 0;                                                  // plus d'estimation forfaitaire au km
 }
 const CHAUFFEURS=[
   {id:"std", name:{fr:"Chauffeur Standard",en:"Standard Driver"}, fee:0},
@@ -1756,6 +1754,14 @@ function stopCarousel(){if(_carTimer){clearInterval(_carTimer);_carTimer=null;}}
 window.addEventListener("resize",()=>{clearTimeout(window._carRz);window._carRz=setTimeout(carApply,180);});
 
 /* ---------------- SERVICES ---------------- */
+/* Libellés du menu Prestation (traduits) */
+const MODE_L={
+  lbl:{fr:"Prestation",en:"Service",tr:"Hizmet",es:"Servicio",it:"Servizio",pt:"Serviço",zh:"服务",ar:"الخدمة"},
+  transfer:{fr:"Transfert",en:"Transfer",tr:"Transfer",es:"Traslado",it:"Transfer",pt:"Transfer",zh:"接送",ar:"نقل"},
+  hourly:{fr:"Mise à disposition",en:"Hourly chauffeur",tr:"Saatlik şoför",es:"Chófer por horas",it:"Autista a ore",pt:"Motorista por hora",zh:"按小时包车",ar:"سائق بالساعة"},
+  toll:{fr:"Péage inclus (autoroute)",en:"Tolls included (motorway)",tr:"Otoyol ücreti dahil",es:"Peajes incluidos (autopista)",it:"Pedaggi inclusi (autostrada)",pt:"Portagens incluídas (autoestrada)",zh:"含高速通行费",ar:"رسوم الطريق السريع مشمولة"}
+};
+function ML(k){var o=MODE_L[k];return (o&&(o[LANG]||o.en))||"";}
 function addService(data){
   const id=++svcSeq;
   const s=Object.assign({type:"paris",veh:"electrique",baby:0,boost:0,pax:1,hours:2,date:"",pickup:"",dropoff:"",suitcase:"",cabin:"",toll:true}, data||{});
@@ -1775,8 +1781,8 @@ function addService(data){
     </div>
     <div style="margin:-4px 0 12px"><button type="button" onclick="addReturn(${id})" style="background:rgba(201,162,74,.12);border:1px solid var(--line);color:var(--gold-2);font-weight:600;font-size:13px;padding:8px 14px;border-radius:10px;cursor:pointer">↩ <span data-l="want_return">${t('want_return')}</span></button></div>
     <div class="si-grid">
-      <div><label class="label">${LANG==='fr'?'Prestation':'Service'}</label>
-        <select onchange="updSvc(${id},'mode',this.value)"><option value="transfer">${LANG==='fr'?'Transfert':'Transfer'}</option><option value="hourly">${LANG==='fr'?'Mise à disposition':'Hourly hire'}</option></select></div>
+      <div><label class="label" data-modelbl>${ML('lbl')}</label>
+        <select onchange="updSvc(${id},'mode',this.value)"><option value="transfer">${ML('transfer')}</option><option value="hourly">${ML('hourly')}</option></select></div>
       <div><label class="label" data-l="dt">${t("dt")}</label><input type="datetime-local" min="${minDateTime()}" onfocus="this.min=minDateTime()" onchange="updSvc(${id},'date',this.value)"></div>
       <div><label class="label" data-l="pax">${t("pax")}</label><input type="number" min="1" max="8" value="1" onchange="updSvc(${id},'pax',this.value)"></div>
       <div><label class="label" data-l="vehicle">${t("vehicle")}</label>
@@ -1784,7 +1790,7 @@ function addService(data){
       ${seatsCell('svc',id)}
       <div data-hours style="display:none"><label class="label" data-l="hours">${t("hours")}</label><input type="number" min="2" max="12" value="2" onchange="updSvc(${id},'hours',this.value)"></div>
     </div>
-    <label data-tollrow style="display:flex;align-items:center;gap:9px;margin-top:4px;margin-bottom:2px;cursor:pointer;font-size:13.5px;color:var(--txt)"><input type="checkbox" data-toll onchange="updSvc(${id},'toll',this.checked)" style="width:17px;height:17px;accent-color:var(--gold)"> ${LANG==='fr'?'Péage inclus (autoroute)':'Tolls included (motorway)'}</label>
+    <label data-tollrow style="display:flex;align-items:center;gap:9px;margin-top:4px;margin-bottom:2px;cursor:pointer;font-size:13.5px;color:var(--txt)"><input type="checkbox" data-toll onchange="updSvc(${id},'toll',this.checked)" style="width:17px;height:17px;accent-color:var(--gold)"> <span data-tolllbl>${ML('toll')}</span></label>
     <div data-lug style="display:none;margin-top:14px">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
         <div><label class="label" data-l="f_suitcase">${t("f_suitcase")}</label><input type="number" min="0" max="20" placeholder="0" oninput="updSvc(${id},'suitcase',this.value)" onchange="updSvc(${id},'suitcase',this.value)"></div>
@@ -1865,6 +1871,10 @@ function refreshServiceLabels(id){
   ["pickup","dropoff"].forEach(w=>{const inp=el.querySelector("#addr-"+w+"-"+id);if(inp)inp.placeholder=t("addr_ph");});
   const tsel=el.querySelector("select[onchange*=\"'type'\"]");
   if(tsel){const cur=tsel.value;tsel.innerHTML=SERVICES.map(x=>`<option value="${x.id}">${PL(x.r)}</option>`).join("");tsel.value=cur;}
+  const msel=el.querySelector("select[onchange*=\"'mode'\"]");
+  if(msel){const cur=msel.value;msel.innerHTML=`<option value="transfer">${ML('transfer')}</option><option value="hourly">${ML('hourly')}</option>`;msel.value=cur;}
+  const mlbl=el.querySelector("[data-modelbl]"); if(mlbl) mlbl.textContent=ML('lbl');
+  const tlbl=el.querySelector("[data-tolllbl]"); if(tlbl) tlbl.textContent=ML('toll');
   if(s)rebuildSvcVeh(s);
   renumber();
 }
@@ -1952,6 +1962,7 @@ const TRANSFER_DEFAULT={
   traffic:{rush:1.30, night:1, normal:1}, // coefficient durée selon l'heure choisie (heures de pointe +)
   nightSurcharge:{amount:10, from:23, to:5}, // +10 € pour une prise en charge de nuit (23h→5h)
   noToll:{kmPct:15, minPct:20}, // sans péage (autoroute décochée) : itinéraire + long en distance et en temps
+  bigGroup:{over:7, amount:10}, // + 10 € au prix final s'il y a plus de 7 passagers
   veh:{               // tarif au km et à la minute par catégorie
     electrique:{km:1.80,min:0.50}, // Tesla / BYD
     premium:{km:2.40,min:0.60},    // Mercedes Classe E
@@ -1969,6 +1980,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.traffic){TRANSFER.traffic=Object.assign({},TRANSFER.traffic,p.traffic);}
     if(p.nightSurcharge){TRANSFER.nightSurcharge=Object.assign({},TRANSFER.nightSurcharge,p.nightSurcharge);}
     if(p.noToll){TRANSFER.noToll=Object.assign({},TRANSFER.noToll,p.noToll);}
+    if(p.bigGroup){TRANSFER.bigGroup=Object.assign({},TRANSFER.bigGroup,p.bigGroup);}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
     if(p.floors){Object.keys(p.floors).forEach(function(z){var sv=SERVICES.find(function(x){return x.id===z;});if(sv)sv.price=Object.assign({},sv.price,p.floors[z]);});}
   }catch(e){}
@@ -1997,6 +2009,8 @@ function trafficMult(dateStr){
   if(h>=22||h<6) return tr.night||0.9;
   return tr.normal||1;
 }
+/* Groupe : + X € s'il y a plus de N passagers */
+function bigGroupFee(s){ var b=TRANSFER.bigGroup; if(!b||!b.amount) return 0; return ((Number(s.pax)||0)>(b.over!=null?+b.over:7))?(+b.amount||0):0; }
 /* Tarif heure de nuit : +X € pour une prise en charge de nuit (23h→5h) */
 function nightSurcharge(dateStr){
   var ns=TRANSFER.nightSurcharge; if(!ns||!ns.amount) return 0;
@@ -2022,22 +2036,22 @@ function transferPrice(s,v){
   var zone=floorZone(s);
   var zsvc=SERVICES.find(function(x){return x.id===zone;});
   var floor=(zsvc&&zsvc.price&&zsvc.price[v.id])||0;
-  if(zone==='seaside'){ return Math.round(floor+nightSurcharge(s.date)+seatFee(s)+tollFor(s)); } // Bord de mer = prix fixe
+  if(zone==='seaside'){ return Math.round(floor+nightSurcharge(s.date)+bigGroupFee(s)+seatFee(s)+tollFor(s)); } // Bord de mer = prix fixe
   var km=svcEffKm(s);             // distance effective (+ longue si sans péage)
   if(!(km>0)) return 0;            // adresses pas encore géolocalisées → sur devis
   var min=svcTripMin(s);
   var base=km*T.km + min*T.min;
   var coef=(km>=(TRANSFER.seuilRemiseKm||40))?(TRANSFER.coefRemise||0.8):1;
-  var price=Math.max(floor, base*coef) + nightSurcharge(s.date);
+  var price=Math.max(floor, base*coef) + nightSurcharge(s.date) + bigGroupFee(s);
   return Math.round(price+seatFee(s)+tollFor(s)); // jamais sous le plancher ; +nuit ; euros entiers
 }
 /* Google Routes API — vrai itinéraire (péage/sans péage) + durée avec trafic selon l'heure (clé restreinte au site) */
 const GMAPS_ROUTES_KEY="AIzaSyB9V0LSIQR19BAsPBQppolSbv1LP8Muud0";
 function routeGoogle(fromLat,fromLng,toLat,toLng,avoidTolls,departISO){
-  var body={origin:{location:{latLng:{latitude:fromLat,longitude:fromLng}}},destination:{location:{latLng:{latitude:toLat,longitude:toLng}}},travelMode:"DRIVE",routingPreference:"TRAFFIC_AWARE",routeModifiers:{avoidTolls:!!avoidTolls}};
+  var body={origin:{location:{latLng:{latitude:fromLat,longitude:fromLng}}},destination:{location:{latLng:{latitude:toLat,longitude:toLng}}},travelMode:"DRIVE",routingPreference:"TRAFFIC_AWARE",routeModifiers:{avoidTolls:!!avoidTolls},extraComputations:["TOLLS"]};
   if(departISO) body.departureTime=departISO;
-  return fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":GMAPS_ROUTES_KEY,"X-Goog-FieldMask":"routes.duration,routes.distanceMeters"},body:JSON.stringify(body)})
-    .then(function(r){return r.json();}).then(function(d){var rt=d&&d.routes&&d.routes[0];if(!rt||rt.distanceMeters==null)return null;var sec=parseInt(String(rt.duration||"0s").replace("s",""),10)||0;return {km:rt.distanceMeters/1000,min:sec/60};}).catch(function(){return null;});
+  return fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":GMAPS_ROUTES_KEY,"X-Goog-FieldMask":"routes.duration,routes.distanceMeters,routes.travelAdvisory.tollInfo"},body:JSON.stringify(body)})
+    .then(function(r){return r.json();}).then(function(d){var rt=d&&d.routes&&d.routes[0];if(!rt||rt.distanceMeters==null)return null;var sec=parseInt(String(rt.duration||"0s").replace("s",""),10)||0;var toll=0;try{var ep=rt.travelAdvisory&&rt.travelAdvisory.tollInfo&&rt.travelAdvisory.tollInfo.estimatedPrice;if(ep&&ep.length)ep.forEach(function(p){toll+=(Number(p.units)||0)+(Number(p.nanos)||0)/1e9;});}catch(e){}return {km:rt.distanceMeters/1000,min:sec/60,toll:toll};}).catch(function(){return null;});
 }
 /* OSRM : distance (km) + durée (min) — secours si Google indisponible */
 function roadKmFull(fromLng,fromLat,toLng,toLat){return new Promise(function(res){
@@ -2061,11 +2075,11 @@ function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(
   var avoid=!s.toll; var dep=null; try{ if(s.date){ var dd=new Date(s.date); if(!isNaN(dd)&&dd.getTime()>Date.now()+60000) dep=dd.toISOString(); } }catch(e){}
   var hourBucket=dep?dep.slice(0,13):'now';
   var key=s.pickLat.toFixed(4)+","+s.pickLng.toFixed(4)+">"+s.dropLat.toFixed(4)+","+s.dropLng.toFixed(4)+"|t"+(avoid?0:1)+"|"+hourBucket;
-  if(_tripCache[key]!=null){ s.tripKm=_tripCache[key].km; s.tripMin=_tripCache[key].min; s.routeSrc=_tripCache[key].src; autoType(id); recalc(); return; }
-  function store(km,min,src){ var m=Math.round(min!=null?min:km*(TRANSFER.avgMinPerKm||1.8)); _tripCache[key]={km:km,min:m,src:src}; var s2=services.find(function(x){return x.id===id;}); if(s2){ s2.tripKm=km; s2.tripMin=m; s2.routeSrc=src; autoType(id); recalc(); try{saveForm();}catch(e){} } }
+  if(_tripCache[key]!=null){ s.tripKm=_tripCache[key].km; s.tripMin=_tripCache[key].min; s.routeSrc=_tripCache[key].src; s.tripToll=_tripCache[key].toll; autoType(id); recalc(); return; }
+  function store(km,min,src,toll){ var m=Math.round(min!=null?min:km*(TRANSFER.avgMinPerKm||1.8)); var tl=(toll!=null?Math.round(toll*100)/100:null); _tripCache[key]={km:km,min:m,src:src,toll:tl}; var s2=services.find(function(x){return x.id===id;}); if(s2){ s2.tripKm=km; s2.tripMin=m; s2.routeSrc=src; s2.tripToll=tl; autoType(id); recalc(); try{saveForm();}catch(e){} } }
   routeGoogle(s.pickLat,s.pickLng,s.dropLat,s.dropLng,avoid,dep).then(function(g){
-    if(g&&g.km!=null){ store(g.km,g.min,'google'); return; }
-    roadKmFull(s.pickLng,s.pickLat,s.dropLng,s.dropLat).then(function(rr){ if(rr&&rr.km!=null) store(rr.km,rr.min,'osrm'); });
+    if(g&&g.km!=null){ store(g.km,g.min,'google',g.toll); return; }
+    roadKmFull(s.pickLng,s.pickLat,s.dropLng,s.dropLat).then(function(rr){ if(rr&&rr.km!=null) store(rr.km,rr.min,'osrm',null); });
   });
 }
 function setDropCoords(id,lat,lng){var s=services.find(function(x){return x.id===id;});if(!s)return;s.dropLat=lat;s.dropLng=lng;computeTrip(id);}
