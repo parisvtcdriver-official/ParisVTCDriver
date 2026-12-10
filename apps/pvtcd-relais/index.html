@@ -255,7 +255,9 @@ input[name=flight],input[name=dPlate],input[name=cVatNo],input[name=dVatNo],inpu
       <div class="full"><label class="l">Statut</label>
         <div class="seg" id="segSt"><button type="button" data-v="sell">À revendre</button><button type="button" data-v="att">Attribuée</button><button type="button" data-v="fac">Facturée</button><button type="button" data-v="done">Payée</button></div><input type="hidden" name="status"></div>
       <div class="full"><label class="l">Règlement</label>
-        <div class="seg" id="segPay"><button type="button" data-v="cpt">🧾 En compte (facture)</button><button type="button" data-v="bord">💶 Paiement à bord</button><button type="button" data-v="nofa">🚫 Sans facture</button></div><input type="hidden" name="payMode"></div>
+        <div class="seg" id="segPay"><button type="button" data-v="cpt">💳 En compte</button><button type="button" data-v="bord">💶 Paiement à bord</button></div><input type="hidden" name="payMode"></div>
+      <div class="full"><label class="l">Facture</label>
+        <div class="seg" id="segFa"><button type="button" data-v="">🧾 Avec facture</button><button type="button" data-v="1">🚫 Sans facture</button></div><input type="hidden" name="noFa"></div>
       <div class="invOnly"><label class="l">N° de facture</label><input name="invNo" placeholder="2026-0042"></div>
       <div class="invOnly"><label class="l">Date facture</label><input type="date" name="invDate"></div>
       <div class="full invOnly"><label class="l">Qui facture qui ?</label>
@@ -914,9 +916,11 @@ seg('#segArr',F.arrival,toggles);
 seg('#segTva',F.vat);
 seg('#segSt',F.status);
 seg('#segLang',F.invLang);
-function payMode(r){return (r&&r.payMode)||'cpt';}
-function updPay(){var nofa=F.payMode.value==='nofa';document.querySelectorAll('#sec3 .invOnly').forEach(function(e){e.style.display=nofa?'none':'';});}
+function payMode(r){return (r&&r.payMode==='bord')?'bord':'cpt';}
+function isNoFa(r){return !!r&&(r.noFa==='1'||r.payMode==='nofa');}
+function updPay(){var nofa=F.noFa.value==='1';document.querySelectorAll('#sec3 .invOnly').forEach(function(e){e.style.display=nofa?'none':'';});}
 seg('#segPay',F.payMode,updPay);
+seg('#segFa',F.noFa,updPay);
 seg('#segCiv',F.cCiv);
 seg('#segCType',F.cType,toggles);
 seg('#segVat',F.dVat,toggles);
@@ -940,7 +944,7 @@ function summaries(){
   const r=readForm();
   const s1=[r.date?dateShort(r.date)+(r.time?' '+heure(r.time):''):'',r.from&&r.to?r.from.split(',')[0]+' › '+r.to.split(',')[0]:''].filter(Boolean).join(' · ');
   const s2=[r.cType==='pro'&&r.cCompany?'🏢 '+r.cCompany:'',(r.cFirst+' '+r.cLast).trim(),fullPhone(r.cDial,r.cPhone),r.bkRef?'Réf. '+r.bkRef:''].filter(Boolean).join(' · ');
-  const s3=+r.price?eurShort(r.price)+' TTC'+(payMode(r)==='nofa'?' · Sans facture':(payMode(r)==='bord'?' · Paiement à bord':'')+(r.invNo&&payMode(r)!=='nofa'?' · Fact. '+r.invNo+(r.invLang==='en'?' (EN)':''):'')):'';
+  const s3=+r.price?eurShort(r.price)+' TTC'+(payMode(r)==='bord'?' · Paiement à bord':'')+(isNoFa(r)?' · Sans facture':(r.invNo?' · Fact. '+r.invNo+(r.invLang==='en'?' (EN)':''):'')):'';
   const s4=[(r.dFirst+' '+r.dLast).trim(),r.dPlate].filter(Boolean).join(' · ');
   const set=(n,v,def,done)=>{$(`[data-s="${n}"]`).textContent=v||def;$('#sec'+n).classList.toggle('done',!!done);};
   set(1,s1,'Trajet, date, véhicule',r.from&&r.to&&r.date&&r.time);
@@ -952,18 +956,18 @@ let draftT;
 function changed(){updSum();summaries();clearTimeout(draftT);draftT=setTimeout(()=>store.set('draft',readForm()),400);}
 $('#f').addEventListener('input',e=>{if(e.target.classList.contains('err'))e.target.classList.remove('err');changed();});
 $('#f').addEventListener('change',changed);
-const FIELDS=['id','service','from','to','date','time','hours','arrival','flight','vehType','pax','bags','notes','cCiv','cFirst','cLast','cDial','cPhone','cEmail','cType','cCompany','cSiret','cVatNo','cAddress','bkRef','price','vat','status','payMode','invNo','invDate','invMode','invLang','dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone'];
+const FIELDS=['id','service','from','to','date','time','hours','arrival','flight','vehType','pax','bags','notes','cCiv','cFirst','cLast','cDial','cPhone','cEmail','cType','cCompany','cSiret','cVatNo','cAddress','bkRef','price','vat','status','payMode','noFa','invNo','invDate','invMode','invLang','dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone'];
 function readForm(){const r={};FIELDS.forEach(k=>r[k]=String(F[k].value||'').trim());
   ['flight','dVatNo','dPlate','cVatNo'].forEach(k=>r[k]=r[k].toUpperCase());return r;}
 function writeForm(r){FIELDS.forEach(k=>{if(F[k])F[k].value=r[k]??'';});
   if(!F.cDial.value)F.cDial.value='FR'; if(!F.dDial.value)F.dDial.value='FR'; if(!F.invMode.value)F.invMode.value='d2o';
   setSeg('#segSrv',F.service,r.service||'transfert');setSeg('#segArr',F.arrival,r.arrival||'');setSeg('#segTva',F.vat,r.vat||'10');
-  setSeg('#segSt',F.status,r.status||'sell');setSeg('#segVat',F.dVat,r.dVat||'oui');setSeg('#segLang',F.invLang,r.invLang||'fr');setSeg('#segPay',F.payMode,r.payMode||'cpt');updPay();setSeg('#segCiv',F.cCiv,r.cCiv||'');setSeg('#segCType',F.cType,r.cType||'');setChip(r.vehType||VEHICLES[0]);
+  setSeg('#segSt',F.status,r.status||'sell');setSeg('#segVat',F.dVat,r.dVat||'oui');setSeg('#segLang',F.invLang,r.invLang||'fr');setSeg('#segPay',F.payMode,payMode(r));setSeg('#segFa',F.noFa,isNoFa(r)?'1':'');updPay();setSeg('#segCiv',F.cCiv,r.cCiv||'');setSeg('#segCType',F.cType,r.cType||'');setChip(r.vehType||VEHICLES[0]);
   if(!F.hours.value)F.hours.value=3;
   $('#pickDrv').value='';$('#bDel').classList.toggle('hide',!r.id);$$('.err').forEach(e=>e.classList.remove('err'));
   $$('details.sec').forEach(d=>d.open=true);toggles();updSum();summaries();}
 let draftLoaded=false;
-function newRide(){store.set('draft',null);draftLoaded=false;writeForm({service:'transfert',date:today(),time:'',pax:1,bags:0,vat:'10',status:'sell',invDate:today(),payMode:'cpt',invMode:'d2o',invLang:'fr',cDial:'FR',dDial:'FR',dVat:'oui',vehType:VEHICLES[0]});F.id.value='';}
+function newRide(){store.set('draft',null);draftLoaded=false;writeForm({service:'transfert',date:today(),time:'',pax:1,bags:0,vat:'10',status:'sell',invDate:today(),payMode:'cpt',noFa:'',invMode:'d2o',invLang:'fr',cDial:'FR',dDial:'FR',dVat:'oui',vehType:VEHICLES[0]});F.id.value='';}
 function nextRef(){const d=today().replace(/-/g,'');const n=RIDES.filter(r=>(r.ref||'').includes(d)).length+1;return `BC-${d}-${String(n).padStart(2,'0')}`;}
 function validate(r){
   const miss=['from','to','date','time'].filter(k=>!r[k]);
@@ -1041,7 +1045,7 @@ function renderRides(){
   L.innerHTML=list.map(r=>{const s=ST[r.status]||ST.sell;const past=r.date<t;return `<div class="ride" style="${past?'opacity:.72':''}">
    <div class="tap" data-a="open" data-id="${r.id}">
    <div class="top"><div class="when">${esc(dateShort(r.date))} · ${esc(heure(r.time))}</div><div class="price">${eurShort(r.price)}</div></div>
-   <span class="badge ${s[1]}">${s[0]}</span>${payMode(r)==='bord'?' <span class="badge b-done">💶 À bord</span>':(payMode(r)==='nofa'?' <span class="badge b-sell">Sans FA</span>':'')}
+   <span class="badge ${s[1]}">${s[0]}</span>${payMode(r)==='bord'?' <span class="badge b-done">💶 À bord</span>':''}${isNoFa(r)?' <span class="badge b-sell">Sans FA</span>':''}
    <div class="route"><span class="dot"></span><span>${esc(r.from)}</span><span class="dot b"></span><span>${esc(r.to)}</span></div>
    <div class="meta">🚙 ${esc(VSHORT[VEHICLES.indexOf(r.vehType)]||r.vehType)} · 👥 ${esc(r.pax)} · 🧳 ${esc(r.bags)}${r.flight?' · '+(r.arrival==='train'?'🚆 ':'✈️ ')+esc(r.flight):''}${r.cLast||r.cFirst||(r.cType==='pro'&&r.cCompany)?'<br>'+(r.cType==='pro'&&r.cCompany?'🏢 '+esc(r.cCompany)+(r.cLast||r.cFirst?' · ':''):'👤 ')+esc((r.cFirst+' '+r.cLast).trim()):''}${r.bkRef?' · 🔖 '+esc(r.bkRef):''}${r.dLast||r.dFirst?'  ·  🧑‍✈️ '+esc((r.dFirst+' '+r.dLast).trim()):''}</div></div>
    <div class="acts"><button data-a="txt" data-id="${r.id}"><span>📣</span>Revente</button><button data-a="bc" data-id="${r.id}"><span>📄</span>Bon cde</button><button data-a="inv" data-id="${r.id}"><span>🧾</span>Facture</button><button data-a="cli" data-id="${r.id}"><span>💬</span>Client</button><button data-a="dup" data-id="${r.id}"><span>⧉</span>Copier</button></div></div>`;}).join('');
@@ -1079,7 +1083,7 @@ function buildText(r){
   L.push('🚙 Véhicule : '+r.vehType);
   L.push('👥 Passagers : '+(r.pax||1)+(+r.bags?'   🧳 Valises : '+r.bags:''));
   if(r.arrival)L.push((r.arrival==='train'?'🚆 Arrivée train':'✈️ Arrivée vol')+(r.flight?' : '+r.flight:''));
-  L.push('','💶 *PRIX : '+eurShort(r.price)+' TTC*','🧾 Non assujetti TVA : *'+eurShort(netOf(r))+'* (hors TVA '+rateOf(r)+' %)',(payMode(r)==='bord'?'💶 *Paiement à bord*':(payMode(r)==='nofa'?'🚫 *Sans facture*':'💳 *Paiement en compte sur facture*')),'');
+  L.push('','💶 *PRIX : '+eurShort(r.price)+' TTC*','🧾 Non assujetti TVA : *'+eurShort(netOf(r))+'* (hors TVA '+rateOf(r)+' %)',(payMode(r)==='bord'?'💶 *Paiement à bord*'+(isNoFa(r)?' · *sans facture*':' · *avec facture*'):(isNoFa(r)?'💳 *Paiement en compte · sans facture*':'💳 *Paiement en compte sur facture*')),'');
   const all=rules(r);
   if(all.length){L.push('⚠️ *Conditions :*');all.forEach(s=>L.push('• '+s));}
   if(SET.txtContact&&SET.oPhone){L.push('','📲 Intéressé ? Contactez-moi : '+fullPhone(SET.oDial,SET.oPhone));}
@@ -1248,10 +1252,10 @@ function makeBC(r){
 }
 $('#bBC').onclick=()=>{const r=saveRide(true);if(r)makeBC(r);};
 
-function payTxt(r){var m=payMode(r);return m==='bord'?'paiement à bord':(m==='nofa'?'sans facture':'en compte sur facture');}
+function payTxt(r){return (payMode(r)==='bord'?'paiement à bord':'en compte')+(isNoFa(r)?', sans facture':(payMode(r)==='bord'?', avec facture':' sur facture'));}
 function makeInvoice(r){
   if(!r)return;
-  if(payMode(r)==='nofa'){toast("Course sans facture (sans FA) — pas de facture à éditer");return;}
+  if(isNoFa(r)){toast("Course sans facture (sans FA) — pas de facture à éditer");return;}
   if(!r.invNo){toast("Saisissez d'abord le n° de facture");if(CUR!=='v-form'){writeForm(r);show('v-form');}
     setTimeout(()=>{F.invNo.classList.add('err');F.invNo.closest('details').open=true;F.invNo.scrollIntoView({behavior:'smooth',block:'center'});},200);return;}
   const mode=r.invMode||'d2o', lang=r.invLang==='en'?'en':'fr', t=TR[lang];
