@@ -22,7 +22,7 @@ main{max-width:760px;margin:auto;padding:15px}.summary{background:white;border-r
 .tabs{display:flex;gap:6px;margin:15px 0 13px;overflow:auto}.tab{flex:1;min-width:max-content;border:1px solid var(--line);background:white;color:#526075;border-radius:10px;padding:11px 10px;font-weight:700;font-size:12px}.tab.active{background:var(--navy);color:white;border-color:var(--navy)}
 .section{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.section h2{font-size:15px;margin:0}.hint{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
 .btn{border:0;border-radius:10px;padding:10px 12px;background:var(--navy);color:white;font-weight:700;font-size:12px}.btn.gold{background:var(--gold);color:#1b2431}.btn.light{background:#f1f3f6;color:#273449}.btn.danger{background:#fff0f0;color:var(--red)}
-.charge{display:grid;grid-template-columns:minmax(0,1fr) 108px 22px;align-items:center;gap:7px;padding:10px 0;border-top:1px solid #eef1f5}.charge label{font-size:13px;font-weight:650}.charge small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.money{width:100%;border:1px solid var(--line);background:#fafbfd;border-radius:9px;padding:10px 6px;text-align:right;font:inherit;font-size:13px}.period{font-size:10px;color:var(--muted);margin-top:4px;text-align:right}.fixedPeriod{width:100%;margin-top:5px;border:1px solid var(--line);background:#fafbfd;border-radius:9px;padding:6px 4px;font:inherit;font-size:11px;color:#596579}.remove{border:0;background:none;color:#a1aab7;font-size:18px;padding:0}
+.charge{display:grid;grid-template-columns:16px minmax(0,1fr) 108px 22px;align-items:center;gap:7px;padding:10px 0;border-top:1px solid #eef1f5}.charge label{font-size:13px;font-weight:650}.charge small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.money{width:100%;border:1px solid var(--line);background:#fafbfd;border-radius:9px;padding:10px 6px;text-align:right;font:inherit;font-size:13px}.period{font-size:10px;color:var(--muted);margin-top:4px;text-align:right}.fixedPeriod{width:100%;margin-top:5px;border:1px solid var(--line);background:#fafbfd;border-radius:9px;padding:6px 4px;font:inherit;font-size:11px;color:#596579}.remove{border:0;background:none;color:#a1aab7;font-size:18px;padding:0}
 .formgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field.full{grid-column:1/-1}.field label{font-size:11px;font-weight:700;color:#596579}.field input,.field select{width:100%;min-width:0;max-width:100%;min-height:46px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fbfcfd;font:inherit;font-size:14px;color:var(--ink)}
 .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.actions .btn{flex:1}.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eef1f5}.entrytitle{font-size:13px;font-weight:700}.entrymeta{font-size:10px;color:var(--muted);margin-top:3px}.entryright{text-align:right;white-space:nowrap;font-weight:750;font-size:13px}.empty{text-align:center;color:var(--muted);font-size:12px;padding:18px 8px}
 .breakrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef1f5;font-size:13px}.breakrow span{color:var(--muted)}.breakrow strong{font-variant-numeric:tabular-nums;text-align:right}
@@ -80,6 +80,12 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
 .bil-set{margin-top:14px;background:#f8f9fb;border:1px dashed #d5dbe4;border-radius:12px;padding:12px}.bil-set summary{font-weight:800;font-size:14px;cursor:pointer}
 .ytab{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.ytab th{font-size:10px;text-transform:uppercase;color:var(--muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}.ytab th:first-child,.ytab td:first-child{text-align:left}.ytab td{padding:8px 4px;text-align:right;border-bottom:1px solid #eef1f5;font-variant-numeric:tabular-nums;white-space:nowrap}.ytab tr.cur td{background:#fff8e9}.ytab tbody tr{cursor:pointer}.ytab tfoot td{font-weight:800;border-top:2px solid var(--ink)}
 .bil-comm{background:#fff8e9;border:1px solid #f0dfbd;border-radius:12px;padding:11px 12px;margin-bottom:10px}.bil-comm label{font-size:13px;font-weight:800;color:#755c2f}.goalrow2{display:flex;gap:8px;margin-top:7px}.goalrow2 input{flex:1;min-width:0;border:2px solid var(--gold);background:#fff;border-radius:10px;padding:10px;font:inherit;font-size:18px;font-weight:800;min-height:46px}.goalrow2 .btn{min-height:46px;padding:0 18px}
+.charge{position:relative;border-radius:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:box-shadow .2s,background .2s}
+.grip{color:#b9c1cd;font-size:15px;line-height:1;text-align:center;cursor:grab;touch-action:none;padding:8px 0}
+.charge.pressing{background:linear-gradient(90deg,#fff3d6 var(--hold,0%),transparent var(--hold,0%))}
+.charge.dragging{z-index:5;background:#fff;box-shadow:0 10px 28px #10182740,0 0 0 2px var(--gold);transform:translateY(var(--dy,0px)) scale(1.02);transition:box-shadow .2s;padding-left:6px;padding-right:6px}
+.charge.dragging .grip{color:var(--gold)}
+body.reordering{overflow:hidden;touch-action:none}
 .footer{text-align:center;color:#8993a2;font-size:10px;padding:12px}.hidden{display:none!important}
 @media(min-width:600px){main{padding:22px}.total{font-size:40px}.section{padding:19px}}
 </style>
@@ -156,7 +162,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   <form class="addplat" id="addPlatForm"><input id="newPlat" type="text" maxlength="30" placeholder="Nouvelle plateforme (ex. Viator)"><button class="btn gold" type="submit">+ Ajouter</button></form>
  </section>
  <section id="fixedPanel" class="section hidden">
-  <div class="sectionhead"><div><h2>Charges fixes</h2><div class="hint">Mensuel, annuel ou pluriannuel (2, 3, 5 ans) : tout est ramené au mois. Touchez un nom pour le modifier, × pour supprimer la charge.</div></div><button class="btn gold" id="addFixed" style="white-space:nowrap">+ Ajouter</button></div>
+  <div class="sectionhead"><div><h2>Charges fixes</h2><div class="hint">Mensuel, annuel ou pluriannuel (2, 3, 5 ans) : tout est ramené au mois. Touchez un nom pour le modifier, × pour supprimer. <b>Maintenez une charge ~2 s</b> pour la déplacer.</div></div><button class="btn gold" id="addFixed" style="white-space:nowrap">+ Ajouter</button></div>
   <div id="fixedList"></div>
  </section>
  <section id="variablePanel" class="section hidden">
@@ -302,7 +308,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function render(){
  const m=mth(),[yy,mm]=m.split('-'),{f,v,total}=totals(m),p=perf(m),label=new Date(+yy,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
  $('grandTotal').textContent=money(total);$('fixedTotal').textContent=money(f);$('variableTotal').textContent=money(v);$('monthLabel').textContent=label;
- $('fixedList').innerHTML=data.fixed.map(c=>`<div class="charge"><div><input class="fname" data-fname="${esc(c.id)}" value="${esc(c.name)}" maxlength="40" aria-label="Nom de la charge" title="Touchez pour renommer"><small>${(c.period&&c.period!=='month')?'≈ '+money(fixedMonthly(c))+' /mois (mensualisé)':'Montant mensuel'}</small></div><div><input class="money fixedAmount" data-id="${esc(c.id)}" type="number" min="0" step="0.01" value="${Number(c.amount)||''}" placeholder="0,00" aria-label="Montant ${esc(c.name)}"><select class="fixedPeriod" data-id="${esc(c.id)}" aria-label="Période"><option value="month"${(!c.period||c.period==='month')?' selected':''}>€/mois</option><option value="year"${c.period==='year'?' selected':''}>€/an</option><option value="2y"${c.period==='2y'?' selected':''}>€/2 ans</option><option value="3y"${c.period==='3y'?' selected':''}>€/3 ans</option><option value="5y"${c.period==='5y'?' selected':''}>€/5 ans</option></select></div><button class="remove" data-remove="${esc(c.id)}" aria-label="Supprimer">×</button></div>`).join('');
+ $('fixedList').innerHTML=data.fixed.map(c=>`<div class="charge" data-cid="${esc(c.id)}"><span class="grip" aria-hidden="true" title="Maintenir pour déplacer">⠿</span><div><input class="fname" data-fname="${esc(c.id)}" value="${esc(c.name)}" maxlength="40" aria-label="Nom de la charge" title="Touchez pour renommer"><small>${(c.period&&c.period!=='month')?'≈ '+money(fixedMonthly(c))+' /mois (mensualisé)':'Montant mensuel'}</small></div><div><input class="money fixedAmount" data-id="${esc(c.id)}" type="number" min="0" step="0.01" value="${Number(c.amount)||''}" placeholder="0,00" aria-label="Montant ${esc(c.name)}"><select class="fixedPeriod" data-id="${esc(c.id)}" aria-label="Période"><option value="month"${(!c.period||c.period==='month')?' selected':''}>€/mois</option><option value="year"${c.period==='year'?' selected':''}>€/an</option><option value="2y"${c.period==='2y'?' selected':''}>€/2 ans</option><option value="3y"${c.period==='3y'?' selected':''}>€/3 ans</option><option value="5y"${c.period==='5y'?' selected':''}>€/5 ans</option></select></div><button class="remove" data-remove="${esc(c.id)}" aria-label="Supprimer">×</button></div>`).join('');
  document.querySelectorAll('.fixedAmount').forEach(el=>el.addEventListener('change',()=>{let c=data.fixed.find(x=>x.id===el.dataset.id);if(c){c.amount=Math.max(0,Number(el.value)||0);save()}}));
  document.querySelectorAll('.fixedPeriod').forEach(el=>el.addEventListener('change',()=>{let c=data.fixed.find(x=>x.id===el.dataset.id);if(c){c.period=el.value;save()}}));
  document.querySelectorAll('[data-fname]').forEach(el=>{el.addEventListener('change',()=>{let c=data.fixed.find(x=>x.id===el.dataset.fname);const nv=el.value.trim();if(!c)return;if(!nv){el.value=c.name;return}c.name=nv;save();toast('Charge renommée ✓')});el.addEventListener('keydown',e=>{if(e.key==='Enter')el.blur()})});
@@ -519,6 +525,36 @@ $('restoreBtn').addEventListener('click',async()=>{const file=$('restoreFile').f
 const yearNow=now.getFullYear();for(let y=yearNow-3;y<=yearNow+1;y++){const o=document.createElement('option');o.value=y;o.textContent=y;if(y===yearNow)o.selected=true;$('year').appendChild(o)}$('year').addEventListener('change',renderAnnual);
 ['enType','enConso','enPrice','enMargin','enKmMonth'].forEach(function(id){var el=$(id);if(el)el.addEventListener('change',function(){data.vehicle={type:$('enType').value,conso:Math.max(0,Number($('enConso').value)||0),price:Math.max(0,Number($('enPrice').value)||0),margin:Math.max(0,Number($('enMargin').value)||0),kmMonth:Math.max(0,Math.round(Number($('enKmMonth').value)||0))};save();});});
 ['simKm','simPrice'].forEach(function(id){var el=$(id);if(el)el.addEventListener('input',renderSim);});
+
+/* Réordonner les charges fixes : appui long (~2 s) puis glisser */
+(function(){const HOLD=2000,list=document.getElementById('fixedList');let st=null;
+ const rows=()=>[...list.querySelectorAll('.charge')];
+ const blockScroll=e=>{if(st&&st.active)e.preventDefault()};
+ document.addEventListener('touchmove',blockScroll,{passive:false});
+ list.addEventListener('contextmenu',e=>{if(e.target.closest('.charge')&&!e.target.closest('input,select'))e.preventDefault()});
+ list.addEventListener('pointerdown',e=>{const row=e.target.closest('.charge');if(!row||e.button>0)return;if(e.target.closest('input,select,button'))return;
+  const t0=performance.now();st={row,id:e.pointerId,x:e.clientX,y:e.clientY,active:false,raf:0,timer:0};row.classList.add('pressing');
+  const tick=()=>{if(!st||st.active)return;const p=Math.min(1,(performance.now()-t0)/HOLD);row.style.setProperty('--hold',(p*100).toFixed(1)+'%');if(p<1)st.raf=requestAnimationFrame(tick)};st.raf=requestAnimationFrame(tick);
+  st.timer=setTimeout(()=>{if(!st)return;st.active=true;row.classList.remove('pressing');row.style.removeProperty('--hold');row.classList.add('dragging');document.body.classList.add('reordering');
+   try{row.setPointerCapture(st.id)}catch(_){}if(navigator.vibrate)navigator.vibrate(25);st.startY=st.y;st.base=row.getBoundingClientRect().top},HOLD);});
+ function cancel(){if(!st)return;cancelAnimationFrame(st.raf);clearTimeout(st.timer);st.row.classList.remove('pressing','dragging');st.row.style.removeProperty('--hold');st.row.style.removeProperty('--dy');document.body.classList.remove('reordering');st=null}
+ list.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;
+  if(!st.active){if(Math.abs(e.clientX-st.x)>10||Math.abs(e.clientY-st.y)>10)cancel();return}
+  e.preventDefault();const row=st.row;
+  // défilement automatique près des bords
+  if(e.clientY<70)window.scrollBy(0,-12);else if(e.clientY>innerHeight-70)window.scrollBy(0,12);
+  const others=rows().filter(r=>r!==row);let moved=false;
+  for(const o of others){const r=o.getBoundingClientRect(),mid=r.top+r.height/2,me=row.getBoundingClientRect(),myMid=me.top+me.height/2;
+   const before=o.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING;
+   if(before&&e.clientY<mid&&e.clientY>r.top-4){list.insertBefore(row,o);moved=true;break}
+   if(!before&&e.clientY>mid&&e.clientY<r.bottom+4){list.insertBefore(row,o.nextSibling);moved=true;break}}
+  const cur=row.getBoundingClientRect().top-(parseFloat(getComputedStyle(row).getPropertyValue('--dy'))||0);
+  row.style.setProperty('--dy',(e.clientY-st.startY-(cur-st.base)+0)+'px');if(moved&&navigator.vibrate)navigator.vibrate(8);});
+ function finish(e){if(!st||(e&&e.pointerId!==st.id))return;const was=st.active;cancel();if(!was)return;
+  const order=rows().map(r=>r.dataset.cid),before=data.fixed.map(c=>c.id).join('|');
+  data.fixed.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));if(data.fixed.map(c=>c.id).join('|')!==before){save();toast('Ordre enregistré ✓')}}
+ list.addEventListener('pointerup',finish);list.addEventListener('pointercancel',e=>{if(st&&st.active)finish(e);else cancel()});
+})();
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){const hadSW=!!navigator.serviceWorker.controller;let reloaded=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadSW&&!reloaded){reloaded=true;location.reload()}});

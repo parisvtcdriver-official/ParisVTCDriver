@@ -1,4 +1,4 @@
-const CACHE='pvtc-frais-v24';
+const CACHE='pvtc-frais-v25';
 const FILES=['./','./index.html','../access-gate.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 // Installe la nouvelle version tout de suite, sans attendre la fermeture de l'appli
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).catch(()=>{}))});
