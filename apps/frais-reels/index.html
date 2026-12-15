@@ -214,7 +214,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   <div class="hint" id="simBasis" style="margin-top:8px"></div>
  </section>
  <section id="annualPanel" class="section hidden">
-  <div class="sectionhead"><div><h2>Bilan du mois</h2><div class="hint">CA, objectif, km, jours travaillés, toutes les dépenses au mois et ce qui vous reste.</div></div><select id="bilanMonth" class="month" style="color:var(--ink);background:#fafbfd;border-color:var(--line)"></select></div>
+  <div class="sectionhead"><div><h2>Bilan</h2><div class="hint">Choisissez un mois ou une année entière : CA, objectif, km, jours travaillés, toutes les dépenses et ce qui vous reste.</div></div><select id="bilanMonth" class="month" style="color:var(--ink);background:#fafbfd;border-color:var(--line)"></select></div>
   <div class="bil-comm" id="bilCommBox"><label for="bilComm">Commissions plateformes de ce mois (€)</label><div class="goalrow2"><input id="bilComm" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Estimation"><button type="button" id="bilCommOk" class="btn">OK</button></div><div class="hint" id="bilCommHint"></div></div>
   <div id="bilanCard"></div>
   <div class="bil-actions"><button class="btn gold" type="button" id="bilPdf">⬇︎ PDF</button><button class="btn" type="button" id="bilJpg">⬇︎ Image JPEG</button></div>
@@ -411,25 +411,42 @@ function bilanData(m){
  const rate=(String(S.acre)==='1'?Number(S.rateAcre):Number(S.rate))||0,cot=caBrut*rate/100;
  return {m,S,ca,km,planned,worked,goal,reached,pct,fixed,exps,em,charges,caBrut,caNet,commAmt,comm,commSet,estComm,caPlat,tva,caHT,ik,resSasu,ben,is,div,pfuRate,divNet,rate,cot};
 }
+function bilanYear(y){
+ const cur=localDate(now).slice(0,7),cy=+cur.slice(0,4),last=y<cy?12:y===cy?+cur.slice(5,7):0,S=data.bilan||{};
+ const act=m=>monthRevenues(m).length>0||monthExpenses(m).length>0||monthKm(m)>0||Number((data.performance[m]||{}).revenue)>0;
+ let first=0;for(let i=1;i<=last;i++){if(act(y+'-'+String(i).padStart(2,'0'))){first=i;break}}
+ const ms=[];if(first)for(let i=first;i<=last;i++)ms.push(y+'-'+String(i).padStart(2,'0'));
+ const Bs=ms.map(bilanData),sum=k=>Bs.reduce((a,b)=>a+(Number(b[k])||0),0),n=ms.length,b0=Bs[0]||bilanData(y+'-01');
+ const fixed=data.fixed.filter(c=>Number(c.amount)>0).map(c=>({name:c.name,monthly:fixedMonthly(c)*n,sub:money(fixedMonthly(c))+' / mois × '+n+' mois'}));
+ const g={};Bs.forEach(b=>b.exps.forEach(e=>{const k=e.category||'Autre';g[k]=g[k]||{category:k,amount:0,n:0};g[k].amount+=Number(e.amount||0);g[k].n++}));
+ const exps=Object.values(g).sort((a,b)=>b.amount-a.amount).map(x=>({category:x.category,amount:x.amount,sub:x.n+' dépense'+(x.n>1?'s':'')}));
+ const emB=Bs.filter(b=>b.em!=null),em=emB.length?emB.reduce((a,b)=>a+b.em,0):null;
+ const ca=sum('ca'),goal=sum('goal'),charges=sum('charges'),caHT=sum('caHT'),ik=sum('ik'),resSasu=caHT-charges,ben=resSasu-ik,is=isAnnual(ben),div=Math.max(0,ben-is),pfuRate=b0.pfuRate;
+ const mName=i=>new Date(y,i-1,1).toLocaleDateString('fr-FR',{month:'long'}),range=n?(n===1?mName(first):'de '+mName(first)+' à '+mName(first+n-1)):'aucun mois';
+ return {isYear:true,y,n,range,m:y+'-12',S,ca,km:sum('km'),planned:sum('planned'),worked:sum('worked'),goal,reached:goal>0?ca>=goal:ca>0,pct:goal>0?ca/goal*100:0,fixed,exps,em,charges,
+  caBrut:sum('caBrut'),caNet:sum('caNet'),commAmt:sum('commAmt'),comm:b0.comm,commSet:false,estComm:sum('estComm'),caPlat:sum('caPlat'),tva:b0.tva,caHT,ik,resSasu,ben,is,div,pfuRate,divNet:div*(1-pfuRate),rate:b0.rate,cot:sum('cot'),
+  monthsOk:Bs.filter(b=>b.ca>0&&b.reached).length,monthsAct:Bs.filter(b=>b.ca>0).length};
+}
 function fillBilanMonths(sel){const ms=new Set([mth(),localDate(now).slice(0,7)]);data.revenues.forEach(r=>r.date&&ms.add(r.date.slice(0,7)));data.expenses.forEach(e=>e.date&&ms.add(e.date.slice(0,7)));Object.keys(data.dayKm||{}).forEach(d=>ms.add(d.slice(0,7)));Object.keys(data.performance||{}).forEach(k=>ms.add(k));
- const cur=sel||$('bilanMonth').value||mth();ms.add(cur);const list=[...ms].filter(Boolean).sort().reverse();
- $('bilanMonth').innerHTML=list.map(m=>{const [y,mm]=m.split('-');return `<option value="${m}">${new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</option>`}).join('');$('bilanMonth').value=cur;
- if($('year').value!==cur.slice(0,4)&&[...$('year').options].some(o=>o.value===cur.slice(0,4)))$('year').value=cur.slice(0,4);}
-function commLbl(B){if(B.commSet)return 'montant réel saisi pour ce mois';const pc=Math.round(B.comm*100);return B.S.caMode!=='brut'?pc+' % du brut : '+money(B.caPlat)+' reversés ÷ '+(1-B.comm).toLocaleString('fr-FR')+' = '+money(B.caPlat+B.estComm)+' brut (hors PVTCD / WhatsApp)':pc+' % de '+money(B.caPlat)+' de CA brut plateformes (hors PVTCD / WhatsApp)'}
+ const cur=sel||$('bilanMonth').value||mth();if(!cur.startsWith('Y-'))ms.add(cur);const list=[...ms].filter(Boolean).filter(m=>!m.startsWith('Y-')).sort().reverse();
+ const years=[...new Set(list.map(m=>m.slice(0,4)))].filter(y=>+y<=now.getFullYear()).sort().reverse();
+ $('bilanMonth').innerHTML='<optgroup label="Bilan annuel">'+years.map(y=>`<option value="Y-${y}">Année ${y}</option>`).join('')+'</optgroup><optgroup label="Bilan mensuel">'+list.map(m=>{const [y,mm]=m.split('-');return `<option value="${m}">${new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</option>`}).join('')+'</optgroup>';$('bilanMonth').value=cur;
+ const cy=cur.startsWith('Y-')?cur.slice(2):cur.slice(0,4);if($('year').value!==cy&&[...$('year').options].some(o=>o.value===cy))$('year').value=cy;}
+function commLbl(B){if(B.isYear)return 'total des commissions des mois (réelles ou estimées)';if(B.commSet)return 'montant réel saisi pour ce mois';const pc=Math.round(B.comm*100);return B.S.caMode!=='brut'?pc+' % du brut : '+money(B.caPlat)+' reversés ÷ '+(1-B.comm).toLocaleString('fr-FR')+' = '+money(B.caPlat+B.estComm)+' brut (hors PVTCD / WhatsApp)':pc+' % de '+money(B.caPlat)+' de CA brut plateformes (hors PVTCD / WhatsApp)'}
 function renderBilan(){
- const m=$('bilanMonth').value||mth(),B=bilanData(m),S=B.S,[y,mm]=m.split('-'),label=new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+ const v=$('bilanMonth').value||mth(),isY=v.startsWith('Y-'),m=isY?v.slice(2)+'-12':v,B=isY?bilanYear(+v.slice(2)):bilanData(v),S=B.S,label=isY?'l\'année '+B.y:(()=>{const [y,mm]=v.split('-');return new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})})(),P=isY?'de la période':'du mois';
  const row=(l,v,cls='',sub='')=>`<div class="bil-row ${cls}"><span>${l}${sub?`<small>${sub}</small>`:''}</span><b>${v}</b></div>`;
- const fixedRows=B.fixed.map(c=>row(esc(c.name),money(c.monthly),'sub',c.period&&c.period!=='month'?money(c.paid)+' '+({year:'par an','2y':'tous les 2 ans','3y':'tous les 3 ans','5y':'tous les 5 ans'}[c.period]||periodLabel(c.period))+' → ramené au mois':'')).join('')||row('Aucune charge fixe','—','sub');
+ const fixedRows=B.fixed.map(c=>row(esc(c.name),money(c.monthly),'sub',c.sub!=null?c.sub:c.period&&c.period!=='month'?money(c.paid)+' '+({year:'par an','2y':'tous les 2 ans','3y':'tous les 3 ans','5y':'tous les 5 ans'}[c.period]||periodLabel(c.period))+' → ramené au mois':'')).join('')||row('Aucune charge fixe','—','sub');
  const fixedTot=B.fixed.reduce((s,c)=>s+c.monthly,0),expTot=B.exps.reduce((s,e)=>s+Number(e.amount||0),0);
- const expRows=B.exps.map(e=>row(esc(e.category)+(e.note?' — '+esc(e.note):''),money(e.amount),'sub',new Date(e.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))).join('')+(B.em!=null?row('Énergie estimée',money(B.em),'sub',B.km.toLocaleString('fr-FR')+' km × '+money(energyPerKm())+'/km (remplace les pleins saisis)'):'');
+ const expRows=B.exps.map(e=>row(esc(e.category)+(e.note?' — '+esc(e.note):''),money(e.amount),'sub',e.sub!=null?e.sub:new Date(e.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))).join('')+(B.em!=null?row('Énergie estimée',money(B.em),'sub',B.km.toLocaleString('fr-FR')+' km × '+money(energyPerKm())+'/km (remplace les pleins saisis)'):'');
  let statut='',pocket='',pocketNote='';
  if(S.status==='sasu'){statut=`<div class="bil-sec"><h3>SASU — IK et dividendes</h3>
   ${row('CA encaissé'+(B.tva>0?' HT':''),money(B.caHT),'',(B.tva>0?'TVA '+(B.tva*100).toLocaleString('fr-FR')+' % déduite · ':'')+'commissions plateformes autoliquidées, en charges chez le comptable')}
-  ${row('− Toutes les charges du mois','− '+money(B.charges),'minus')}
+  ${row('− Toutes les charges '+P,'− '+money(B.charges),'minus')}
   ${row('= Résultat avant IK',money(B.resSasu),'tot')}
   ${row('IK remboursables','− '+money(B.ik),'minus',B.km.toLocaleString('fr-FR')+' km × '+(Number(S.ik)||0).toLocaleString('fr-FR',{maximumFractionDigits:3})+' €/km'+((Number(S.ik)||0)?'':' — indiquez le taux IK ci-dessous'))}
   ${row('= Bénéfice imposable',money(B.ben),'tot')}
-  ${row('IS 15 %','− '+money(B.is),'minus','taux réduit jusqu\'à 42 500 € de bénéfice / an')}
+  ${row(isY?'Impôt sur les sociétés':'IS 15 %','− '+money(B.is),'minus',isY?'15 % jusqu\'à 42 500 €, 25 % au-delà':'taux réduit jusqu\'à 42 500 € de bénéfice / an')}
   ${row('Dividendes distribuables',money(B.div))}
   ${row('Flat tax '+(B.pfuRate*100).toLocaleString('fr-FR')+' %','− '+money(B.div*B.pfuRate),'minus',(Number(S.ir)||0).toLocaleString('fr-FR')+' % impôt + '+(Number(S.ps)||0).toLocaleString('fr-FR')+' % prélèvements sociaux')}
   ${row('Dividendes nets',money(B.divNet),'plus')}</div>`;
@@ -439,23 +456,23 @@ function renderBilan(){
   ${B.commAmt>0?row('Commissions plateformes','− '+money(B.commAmt),'minus',commLbl(B)):''}
   ${row('= CA réellement encaissé',money(B.caNet),'tot')}
   ${row('Cotisations '+B.rate.toLocaleString('fr-FR')+' % '+(String(S.acre)==='1'?'(avec ACRE)':'(sans ACRE)'),'− '+money(B.cot),'minus','calculées sur le CA brut '+money(B.caBrut))}
-  ${row('− Toutes les charges du mois','− '+money(B.charges),'minus','non déductibles fiscalement en micro')}
+  ${row('− Toutes les charges '+P,'− '+money(B.charges),'minus','non déductibles fiscalement en micro')}
   ${row('IK','—','','non applicable en micro-entreprise')}</div>`;
   pocket=money(B.caNet-B.cot-B.charges);pocketNote='après cotisations et charges, avant impôt sur le revenu';}
  else{pocket=money(B.caNet-B.charges);pocketNote='CA encaissé − charges, avant impôts et cotisations';}
  $('bilanCard').innerHTML=`<div class="bil-head"><img src="icon-192.png" alt=""><div><b>Bilan de ${label}</b><span>PVTCD PILOT · ${S.status==='sasu'?'SASU':S.status==='micro'?'Micro-entreprise':'Suivi de rentabilité'}</span></div></div>
   <div class="bil-kpis"><div class="bil-kpi"><span>CA réalisé${S.status==='micro'&&B.commAmt>0?(S.caMode!=='brut'?' (encaissé)':' (brut)'):''}</span><strong>${money(B.ca)}</strong><em>${S.status==='micro'&&B.commAmt>0?(S.caMode!=='brut'?'brut '+money(B.caBrut):'encaissé '+money(B.caNet)):'&nbsp;'}</em></div>
-   <div class="bil-kpi"><span>Objectif</span><strong>${B.goal>0?money(B.goal):'—'}</strong><em>${goalFor(m)!=null?'objectif personnalisé':'= frais du mois'}</em></div>
+   <div class="bil-kpi"><span>Objectif</span><strong>${B.goal>0?money(B.goal):'—'}</strong><em>${isY?'somme des objectifs mensuels':goalFor(m)!=null?'objectif personnalisé':'= frais du mois'}</em></div>
    <div class="bil-kpi"><span>Kilomètres</span><strong>${B.km.toLocaleString('fr-FR')} km</strong><em>${B.worked?Math.round(B.km/B.worked)+' km / jour':'&nbsp;'}</em></div>
-   <div class="bil-kpi"><span>Jours travaillés</span><strong>${B.worked}</strong><em>${B.planned?B.planned+' prévus':'&nbsp;'}</em></div></div>
-  <div class="bil-goal ${B.reached?'ok':'ko'}">${B.goal>0?(B.reached?'✅ Objectif atteint — '+Math.round(B.pct)+' % ('+money(B.ca-B.goal)+' au-dessus)':'❌ Objectif non atteint — '+Math.round(B.pct)+' % (il manque '+money(B.goal-B.ca)+')'):'Aucun objectif défini'}</div>
-  <div class="bil-sec"><h3>Charges fixes (montants TTC, ramenés au mois)</h3>${fixedRows}${row('Total charges fixes',money(fixedTot),'tot')}</div>
-  <div class="bil-sec"><h3>Dépenses du mois (TTC)</h3>${expRows||row('Aucune dépense ce mois-ci','—','sub')}${row('Total dépenses',money(expTot+(B.em||0)),'tot')}</div>
+   <div class="bil-kpi"><span>Jours travaillés</span><strong>${B.worked}</strong><em>${isY?B.n+' mois ('+B.range+')':B.planned?B.planned+' prévus':'&nbsp;'}</em></div></div>
+  <div class="bil-goal ${B.reached?'ok':'ko'}">${isY&&B.monthsAct?'<div style="font-size:12px;font-weight:700;margin-bottom:3px">Objectif mensuel atteint '+B.monthsOk+' mois sur '+B.monthsAct+'</div>':''}${B.goal>0?(B.reached?'✅ Objectif '+(isY?'annuel ':'')+'atteint — '+Math.round(B.pct)+' % ('+money(B.ca-B.goal)+' au-dessus)':'❌ Objectif '+(isY?'annuel ':'')+'non atteint — '+Math.round(B.pct)+' % (il manque '+money(B.goal-B.ca)+')'):'Aucun objectif défini'}</div>
+  <div class="bil-sec"><h3>Charges fixes (TTC${isY?', sur '+B.n+' mois':', ramenées au mois'})</h3>${fixedRows}${row('Total charges fixes',money(fixedTot),'tot')}</div>
+  <div class="bil-sec"><h3>Dépenses ${isY?'de l\'année, par catégorie':'du mois'} (TTC)</h3>${expRows||row('Aucune dépense '+(isY?'cette année':'ce mois-ci'),'—','sub')}${row('Total dépenses',money(expTot+(B.em||0)),'tot')}</div>
   <div class="bil-sec"><h3>Résultat</h3>${S.status==='micro'&&B.commAmt>0?row('CA brut (payé par les clients)',money(B.caBrut),'plus')+row('− Commissions plateformes','− '+money(B.commAmt),'minus',commLbl(B))+row('= CA encaissé',money(B.caNet)):row('CA encaissé',money(B.ca),'plus')}${row('− Charges fixes','− '+money(fixedTot),'minus')}${row('− Dépenses','− '+money(expTot+(B.em||0)),'minus')}${row('= Reste avant impôts / cotisations',money(B.caNet-B.charges),'tot')}</div>
   ${statut}
   <div class="bil-pocket"><span>Dans ma poche</span><strong>${pocket}</strong><em>${pocketNote}</em></div>
-  <div class="bil-note">Estimation indicative générée le ${new Date().toLocaleDateString('fr-FR')} — ne remplace pas un expert-comptable. ${S.status==='sasu'?'IS calculé au mois à 15 % (le seuil de 42 500 € s\'apprécie sur l\'exercice). Sans rémunération du président. ':''}Taux 2026 modifiables dans les réglages.</div>`;
- document.querySelectorAll('.sasuF').forEach(x=>x.style.display=S.status==='sasu'?'':'none');document.querySelectorAll('.microF').forEach(x=>x.style.display=S.status==='micro'?'':'none');$('bilCommBox').style.display=S.status==='micro'?'':'none';
+  <div class="bil-note">Estimation indicative générée le ${new Date().toLocaleDateString('fr-FR')} — ne remplace pas un expert-comptable. ${isY?'Année '+B.y+' : '+B.n+' mois comptés ('+B.range+', à partir du premier mois saisi dans l\'appli). Charges fixes = montants actuels × '+B.n+' mois. ':''}${S.status==='sasu'?(isY?'IS sur le bénéfice de l\'année. ':'IS calculé au mois à 15 % (le seuil de 42 500 € s\'apprécie sur l\'exercice). ')+'Sans rémunération du président. ':''}Taux 2026 modifiables dans les réglages.</div>`;
+ document.querySelectorAll('.sasuF').forEach(x=>x.style.display=S.status==='sasu'?'':'none');document.querySelectorAll('.microF').forEach(x=>x.style.display=S.status==='micro'?'':'none');$('bilCommBox').style.display=S.status==='micro'&&!isY?'':'none';
  const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};set('bStatus',S.status||'sasu');set('bCaMode',S.caMode||'net');set('bComm',S.comm||'');set('bIk',S.ik||'');set('bTva',S.tva||'');set('bPs',S.ps??18.6);set('bIr',S.ir??12.8);set('bAcre',String(S.acre||0));set('bRate',S.rate??21.2);set('bRateAcre',S.rateAcre??15.9);
  set('bilComm',B.commSet?B.commAmt:'');$('bilComm').placeholder='Estimation : '+money(B.estComm).replace(/\s/g,' ');$('bilCommHint').innerHTML=B.commSet?'Montant réel saisi. <a href="#" id="bilCommReset" style="color:#8a6a2f;font-weight:700">Revenir à l\'estimation ('+Math.round(B.comm*100)+' %)</a>':'Vide = estimation : '+Math.round(B.comm*100)+' % du brut sur Uber, Bolt, Allocab, Viator… (pas sur PVTCD ni WhatsApp). Saisissez le total réel de vos relevés pour un bilan exact.';const rs=$('bilCommReset');if(rs)rs.addEventListener('click',e=>{e.preventDefault();setCommM(m,null)});
 }
@@ -466,7 +483,7 @@ $('bilCommOk').addEventListener('click',()=>{setCommM($('bilanMonth').value||mth
 function loadLib(src){return new Promise((ok,ko)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>ko(new Error('lib'));document.head.appendChild(sc)})}
 async function bilanCanvas(){await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');return html2canvas($('bilanCard'),{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false})}
 async function shareOrDownload(blob,name){const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-function bilanName(ext){return 'Bilan-PVTCD-PILOT-'+($('bilanMonth').value||mth())+'.'+ext}
+function bilanName(ext){const v=$('bilanMonth').value||mth();return 'Bilan-PVTCD-PILOT-'+(v.startsWith('Y-')?'annee-'+v.slice(2):v)+'.'+ext}
 $('bilJpg').addEventListener('click',async()=>{const b=$('bilJpg'),t=b.textContent;b.textContent='Création…';b.disabled=true;try{const c=await bilanCanvas();const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));await shareOrDownload(blob,bilanName('jpg'))}catch(e){alert('Impossible de créer l\'image (connexion internet nécessaire la première fois).')}b.textContent=t;b.disabled=false});
 $('bilPdf').addEventListener('click',async()=>{const b=$('bilPdf'),t=b.textContent;b.textContent='Création…';b.disabled=true;try{const c=await bilanCanvas();await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4'});const W=190,H=c.height*W/c.width,img=c.toDataURL('image/jpeg',0.92);let y=10,left=H;const pageH=277;
  if(H<=pageH){pdf.addImage(img,'JPEG',10,10,W,H)}else{let pos=0;while(left>0){pdf.addImage(img,'JPEG',10,10-pos,W,H);left-=pageH;pos+=pageH;if(left>0)pdf.addPage()}}
@@ -503,6 +520,8 @@ const yearNow=now.getFullYear();for(let y=yearNow-3;y<=yearNow+1;y++){const o=do
 ['enType','enConso','enPrice','enMargin','enKmMonth'].forEach(function(id){var el=$(id);if(el)el.addEventListener('change',function(){data.vehicle={type:$('enType').value,conso:Math.max(0,Number($('enConso').value)||0),price:Math.max(0,Number($('enPrice').value)||0),margin:Math.max(0,Number($('enMargin').value)||0),kmMonth:Math.max(0,Math.round(Number($('enKmMonth').value)||0))};save();});});
 ['simKm','simPrice'].forEach(function(id){var el=$(id);if(el)el.addEventListener('input',renderSim);});
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){const hadSW=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadSW&&!reloaded){reloaded=true;location.reload()}});
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()})}).catch(()=>{}));}
 </script>
 </body></html>
