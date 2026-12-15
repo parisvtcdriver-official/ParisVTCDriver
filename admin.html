@@ -175,7 +175,7 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
     <section class="view" id="acces">
       <div class="top"><div><h1>Accès applis</h1><div class="sub">Codes à usage unique et personnes autorisées sur les applications du site</div></div>
         <button class="btn btn-ghost" style="margin-left:auto" onclick="loadAccess()">↻ Actualiser</button></div>
-      <style>#acces .fld{display:flex;flex-direction:column;gap:5px}#acces .fld span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9aa3b2}#acces .fld input,#acces .fld select,#acces .srch{width:100%;background:var(--navy-2);border:1px solid var(--line-soft);border-radius:8px;color:var(--txt);padding:9px 10px;font-family:inherit;font-size:14px}#acces .newcode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;margin-top:10px;background:rgba(201,162,74,.05)}#acces .newcode b{font-family:'Space Grotesk',monospace;font-size:20px;letter-spacing:2px;color:var(--gold-2)}#acces .code{font-family:'Space Grotesk',monospace;letter-spacing:1.5px;color:var(--gold-2);font-weight:700}#acces .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}@media(max-width:980px){#acces .grid2{grid-template-columns:1fr}}</style>
+      <style>#acces .fld{display:flex;flex-direction:column;gap:5px}#acces .fld span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9aa3b2}#acces .fld input,#acces .fld select,#acces .srch{width:100%;background:var(--navy-2);border:1px solid var(--line-soft);border-radius:8px;color:var(--txt);padding:9px 10px;font-family:inherit;font-size:14px}#acces .newcode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;margin-top:10px;background:rgba(201,162,74,.05)}#acces .newcode b{font-family:'Space Grotesk',monospace;font-size:20px;letter-spacing:2px;color:var(--gold-2)}#acces .code{font-family:'Space Grotesk',monospace;letter-spacing:1.5px;color:var(--gold-2);font-weight:700}#acces th.acs{cursor:pointer;user-select:none;white-space:nowrap}#acces th.acs:hover{color:var(--gold-2)}#acces th.acs .ar{display:inline-block;margin-left:5px;font-size:10px;opacity:.35}#acces th.acs.on{color:var(--gold-2)}#acces th.acs.on .ar{opacity:1}#acces .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}@media(max-width:980px){#acces .grid2{grid-template-columns:1fr}}</style>
       <div class="grid2">
         <div class="card" style="padding:22px 26px">
           <h2 style="font-size:15px;margin-bottom:4px">Générer un code d'accès</h2>
@@ -198,7 +198,7 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
       <div class="card">
         <div class="card-h"><h2>Personnes ayant accès</h2><span class="sub2" id="acGrantCount"></span><input class="srch" id="acSearch" placeholder="Rechercher un téléphone, une note…" style="margin-left:auto;max-width:280px" oninput="renderAccess()"><button class="btn-mini" id="acPurgeGrants" onclick="purgeRevokedGrants()" style="border-color:rgba(248,113,113,.4);color:var(--red);white-space:nowrap">🗑 Vider les accès retirés</button></div>
         <div class="scroll"><table>
-          <thead><tr><th>Téléphone</th><th>Applis</th><th>Code / note</th><th>Accès depuis</th><th>Dernière ouverture</th><th>Statut</th><th></th></tr></thead>
+          <thead><tr><th class="acs" data-t="grants" data-k="phone">Téléphone</th><th class="acs" data-t="grants" data-k="apps">Applis</th><th class="acs" data-t="grants" data-k="code">Code / note</th><th class="acs" data-t="grants" data-k="created">Accès depuis</th><th class="acs" data-t="grants" data-k="seen">Dernière ouverture</th><th class="acs" data-t="grants" data-k="status">Statut</th><th></th></tr></thead>
           <tbody id="acGrants"></tbody>
         </table></div>
       </div>
@@ -206,7 +206,7 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
         <div class="card-h"><h2>Codes générés</h2><span class="sub2" id="acCodeCount"></span>
           <select class="srch" id="acFilter" style="margin-left:auto;max-width:180px" onchange="renderAccess()"><option value="">Tous</option><option value="available">Disponibles</option><option value="used">Liés à un numéro</option><option value="disabled">Désactivés</option></select><button class="btn-mini" id="acPurgeCodes" onclick="purgeDisabledCodes()" style="border-color:rgba(248,113,113,.4);color:var(--red);white-space:nowrap">🗑 Vider les codes désactivés</button></div>
         <div class="scroll"><table>
-          <thead><tr><th>Code</th><th>Application</th><th>Note</th><th>Statut</th><th>Lié au numéro</th><th>Créé le</th><th></th></tr></thead>
+          <thead><tr><th class="acs" data-t="codes" data-k="code">Code</th><th class="acs" data-t="codes" data-k="apps">Application</th><th class="acs" data-t="codes" data-k="label">Note</th><th class="acs" data-t="codes" data-k="status">Statut</th><th class="acs" data-t="codes" data-k="phone">Lié au numéro</th><th class="acs" data-t="codes" data-k="created">Créé le</th><th></th></tr></thead>
           <tbody id="acCodes"></tbody>
         </table></div>
       </div>
@@ -2127,6 +2127,19 @@ const ACC_APPS={all:'Toutes les applis',kifkif:'KifKif','frais-reels':'PVTCD PIL
 const ACC_PREFIX={all:'ALL',kifkif:'KIF','frais-reels':'FRS','pvtcd-fleet':'FLT','pvtcd-relais':'RLY','pvtcd-sign':'SGN'};
 const ACC_URL={all:'https://www.parisvtcdriver.com/applications.html',kifkif:'https://www.parisvtcdriver.com/apps/kifkif/','frais-reels':'https://www.parisvtcdriver.com/apps/frais-reels/','pvtcd-fleet':'https://www.parisvtcdriver.com/apps/pvtcd-fleet/','pvtcd-relais':'https://www.parisvtcdriver.com/apps/pvtcd-relais/','pvtcd-sign':'https://www.parisvtcdriver.com/apps/pvtcd-sign/'};
 let ACC_CODES=[],ACC_GRANTS=[];
+let ACC_SORT=(()=>{try{return JSON.parse(localStorage.getItem('acc_sort'))||null}catch(e){return null}})()||{grants:{k:'created',d:-1},codes:{k:'created',d:-1}};
+function accSortVal(t,k,x,byId){const c=t==='grants'?(byId[x.code_id]||{}):x,ts=v=>v?new Date(v).getTime():null;
+  if(t==='grants'){switch(k){case 'phone':return x.phone||'';case 'apps':return accAppsLabel(x.apps).toLowerCase();case 'code':return x.via_master?'0':((c.code||'')+' '+(c.label||'')).toLowerCase();case 'created':return ts(x.created_at);case 'seen':return ts(x.last_seen);case 'status':return x.revoked?1:0;}}
+  else{switch(k){case 'code':return (x.code||'').toLowerCase();case 'apps':return accAppsLabel(x.apps).toLowerCase();case 'label':return (x.label||'').toLowerCase()||null;case 'status':return ({used:0,available:1,disabled:2})[x.status]??3;case 'phone':return x.used_phone||null;case 'created':return ts(x.created_at);}}
+  return null;}
+function accSort(t,arr,byId){const {k,d}=ACC_SORT[t];return arr.slice().sort((a,b)=>{const va=accSortVal(t,k,a,byId),vb=accSortVal(t,k,b,byId);
+  if(va===vb)return 0;if(va==null||va==='')return 1;if(vb==null||vb==='')return -1;
+  return (typeof va==='number'&&typeof vb==='number'?va-vb:String(va).localeCompare(String(vb),'fr',{numeric:true}))*d;});}
+document.addEventListener('click',e=>{const th=e.target.closest&&e.target.closest('#acces th.acs');if(!th)return;const t=th.dataset.t,k=th.dataset.k,cur=ACC_SORT[t];
+  ACC_SORT[t]={k,d:cur.k===k?-cur.d:(['created','seen'].includes(k)?-1:1)};try{localStorage.setItem('acc_sort',JSON.stringify(ACC_SORT))}catch(_){}renderAccess();});
+function accSortHeads(){document.querySelectorAll('#acces th.acs').forEach(th=>{const s=ACC_SORT[th.dataset.t],on=s.k===th.dataset.k;th.classList.toggle('on',on);
+  let ar=th.querySelector('.ar');if(!ar){ar=document.createElement('span');ar.className='ar';th.appendChild(ar);}ar.textContent=on?(s.d>0?'▲':'▼'):'▲▼';
+  th.title=on?'Trié '+(s.d>0?'croissant':'décroissant')+' — cliquer pour inverser':'Cliquer pour trier';});}
 (function(){const sel=document.getElementById('acApp');if(sel)sel.innerHTML=Object.keys(ACC_APPS).map(k=>`<option value="${k}">${ACC_APPS[k]}</option>`).join('');
   const nav=document.querySelector('.nav-i[data-v="acces"]');if(nav)nav.addEventListener('click',()=>loadAccess());})();
 function accRand(n){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const b=new Uint32Array(n);crypto.getRandomValues(b);let s='';for(let i=0;i<n;i++)s+=A[b[i]%A.length];return s;}
@@ -2151,6 +2164,7 @@ function renderAccess(){
   const q=(document.getElementById('acSearch').value||'').toLowerCase().replace(/\s/g,'');
   const byId={};ACC_CODES.forEach(c=>byId[c.id]=c);
   let gs=ACC_GRANTS.filter(g=>{if(!q)return true;const c=byId[g.code_id]||{};return (g.phone+' '+(c.label||'')+' '+(c.code||'')).toLowerCase().replace(/\s/g,'').includes(q);});
+  gs=accSort('grants',gs,byId);accSortHeads();
   const active=ACC_GRANTS.filter(g=>!g.revoked).length;
   document.getElementById('acGrantCount').textContent=active+' accès actif'+(active>1?'s':'');
   document.getElementById('acGrants').innerHTML=gs.length?gs.map(g=>{const c=byId[g.code_id]||{};const wa=g.phone.replace(/\D/g,'');
@@ -2163,7 +2177,7 @@ function renderAccess(){
       <td style="white-space:nowrap">${g.revoked?`<button class="btn-mini" onclick="setGrantRevoked('${g.id}',false)">Rétablir</button> <button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="deleteGrant('${g.id}')" title="Supprimer de la liste">🗑</button>`:`<button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="setGrantRevoked('${g.id}',true)">Retirer</button>`}</td></tr>`;}).join(''):
     `<tr><td colspan="7" class="sub2" style="padding:18px">${q?'Aucun résultat.':"Personne n'a encore utilisé de code."}</td></tr>`;
   const f=document.getElementById('acFilter').value;
-  const cs=ACC_CODES.filter(c=>!c.is_master&&(!f||c.status===f));
+  const cs=accSort('codes',ACC_CODES.filter(c=>!c.is_master&&(!f||c.status===f)),byId);
   const avail=ACC_CODES.filter(c=>!c.is_master&&c.status==='available').length;
   document.getElementById('acCodeCount').textContent=avail+' disponible'+(avail>1?'s':'');
   const ST={available:'<span class="st att">Disponible</span>',used:'<span class="st conf">Actif</span>',disabled:'<span class="st ann">Désactivé</span>'};
