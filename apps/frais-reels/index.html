@@ -66,6 +66,20 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
 .goalform{margin-top:10px;background:#ffffff12;border:1px solid #d6ad6366;border-radius:12px;padding:12px}.goalform label{font-size:12px;color:#dbe2ec;font-weight:700}.goalrow{display:flex;gap:8px;margin-top:7px}.goalrow input{flex:1;min-width:0;border:2px solid var(--gold);background:#ffffff12;color:#fff;border-radius:10px;padding:10px;font:inherit;font-size:20px;font-weight:800;min-height:48px}.goalrow button{border:0;border-radius:10px;background:var(--gold);color:#101827;font-weight:900;padding:0 18px;min-height:48px}
 .goalhint{font-size:11px;color:#aeb9c9;margin-top:7px;line-height:1.4}.goalreset{border:0;background:none;color:var(--gold2);font:inherit;font-size:12px;font-weight:700;padding:8px 0 0}
 .wdrow{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff1a}.wdrow label{flex:1;font-size:13px;color:#dbe2ec;font-weight:700}.wdrow input{width:78px;min-width:0;border:1px solid #d6ad6399;background:#ffffff12;color:#fff;border-radius:10px;padding:9px;font:inherit;font-size:17px;font-weight:800;text-align:center;min-height:44px}.wdrow input::placeholder{color:#9aa6b8;font-weight:600;font-size:13px}.wdrow button{border:0;border-radius:10px;background:#ffffff26;color:#fff;font-weight:800;padding:0 14px;min-height:44px}
+.bil-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bil-actions .btn{flex:1;min-width:120px}
+#bilanCard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 16px;color:var(--ink)}
+.bil-head{display:flex;align-items:center;gap:12px;background:linear-gradient(145deg,#101827,#1c2a40);color:#fff;border-radius:14px;padding:14px;margin:-4px -2px 14px}
+.bil-head img{width:46px;height:46px;border-radius:11px}.bil-head b{display:block;font-size:17px}.bil-head span{font-size:12px;color:#c2cbd8}
+.bil-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bil-kpi{background:#f5f7fa;border-radius:12px;padding:10px 11px}.bil-kpi span{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}.bil-kpi strong{display:block;font-size:18px;margin-top:3px;font-variant-numeric:tabular-nums}.bil-kpi em{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+.bil-goal{margin-top:10px;border-radius:12px;padding:11px 12px;font-weight:800;font-size:14px;text-align:center}.bil-goal.ok{background:#eaf7f1;color:#17694f;border:1px solid #bfe3d4}.bil-goal.ko{background:#fdecec;color:#9a2b2b;border:1px solid #f3c6c6}
+.bil-sec{margin-top:16px}.bil-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#8a6a2f;margin:0 0 6px;padding-bottom:5px;border-bottom:2px solid #f0dfbd}
+.bil-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid #eef1f5;font-size:13px}.bil-row span small{display:block;color:var(--muted);font-size:11px}.bil-row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bil-row.tot{border-bottom:0;border-top:2px solid var(--ink);margin-top:2px;font-weight:800}.bil-row.minus b{color:#9a2b2b}.bil-row.plus b{color:#17694f}.bil-row.sub{padding-left:10px}
+.bil-pocket{margin-top:12px;background:linear-gradient(145deg,#101827,#1c2a40);color:#fff;border-radius:14px;padding:14px;text-align:center}.bil-pocket span{font-size:11px;color:var(--gold2);text-transform:uppercase;letter-spacing:1.2px;font-weight:800}.bil-pocket strong{display:block;font-size:30px;font-weight:900;margin:4px 0}.bil-pocket em{font-style:normal;font-size:12px;color:#c2cbd8;display:block}
+.bil-note{font-size:10.5px;color:var(--muted);margin-top:12px;line-height:1.45}
+.bil-set{margin-top:14px;background:#f8f9fb;border:1px dashed #d5dbe4;border-radius:12px;padding:12px}.bil-set summary{font-weight:800;font-size:14px;cursor:pointer}
+.ytab{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.ytab th{font-size:10px;text-transform:uppercase;color:var(--muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}.ytab th:first-child,.ytab td:first-child{text-align:left}.ytab td{padding:8px 4px;text-align:right;border-bottom:1px solid #eef1f5;font-variant-numeric:tabular-nums;white-space:nowrap}.ytab tr.cur td{background:#fff8e9}.ytab tbody tr{cursor:pointer}.ytab tfoot td{font-weight:800;border-top:2px solid var(--ink)}
+.bil-comm{background:#fff8e9;border:1px solid #f0dfbd;border-radius:12px;padding:11px 12px;margin-bottom:10px}.bil-comm label{font-size:13px;font-weight:800;color:#755c2f}.goalrow2{display:flex;gap:8px;margin-top:7px}.goalrow2 input{flex:1;min-width:0;border:2px solid var(--gold);background:#fff;border-radius:10px;padding:10px;font:inherit;font-size:18px;font-weight:800;min-height:46px}.goalrow2 .btn{min-height:46px;padding:0 18px}
 .footer{text-align:center;color:#8993a2;font-size:10px;padding:12px}.hidden{display:none!important}
 @media(min-width:600px){main{padding:22px}.total{font-size:40px}.section{padding:19px}}
 </style>
@@ -200,15 +214,30 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   <div class="hint" id="simBasis" style="margin-top:8px"></div>
  </section>
  <section id="annualPanel" class="section hidden">
-  <div class="sectionhead"><div><h2>Bilan annuel</h2><div class="hint">Synthèse calculée à partir des dépenses enregistrées et des chiffres mensuels.</div></div><select id="year" class="month" style="color:var(--ink);background:#fafbfd;border-color:var(--line)"></select></div>
-  <div class="kpis">
-   <div class="kpi"><span>Frais fixes annualisés*</span><strong id="annualFixed">0,00 €</strong></div>
-   <div class="kpi"><span>Dépenses variables</span><strong id="annualVariable">0,00 €</strong></div>
-   <div class="kpi"><span>Chiffre d'affaires saisi</span><strong id="annualRevenue">0,00 €</strong></div>
-   <div class="kpi"><span>Résultat indicatif</span><strong id="annualProfit">0,00 €</strong></div>
-  </div>
+  <div class="sectionhead"><div><h2>Bilan du mois</h2><div class="hint">CA, objectif, km, jours travaillés, toutes les dépenses au mois et ce qui vous reste.</div></div><select id="bilanMonth" class="month" style="color:var(--ink);background:#fafbfd;border-color:var(--line)"></select></div>
+  <div class="bil-comm" id="bilCommBox"><label for="bilComm">Commissions plateformes de ce mois (€)</label><div class="goalrow2"><input id="bilComm" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Estimation"><button type="button" id="bilCommOk" class="btn">OK</button></div><div class="hint" id="bilCommHint"></div></div>
+  <div id="bilanCard"></div>
+  <div class="bil-actions"><button class="btn gold" type="button" id="bilPdf">⬇︎ PDF</button><button class="btn" type="button" id="bilJpg">⬇︎ Image JPEG</button></div>
+  <details class="bil-set" id="bilSet"><summary>⚙️ Statut juridique, IK et taux</summary>
+   <div class="formgrid" style="margin-top:10px">
+    <div class="field full"><label for="bStatus">Statut juridique</label><select id="bStatus"><option value="sasu">SASU / EURL à l'IS (IK + dividendes)</option><option value="micro">Micro-entreprise / auto-entrepreneur (EI)</option><option value="none">Ne pas calculer</option></select></div>
+    <div class="field microF"><label for="bCaMode">Mes CA saisis sont…</label><select id="bCaMode"><option value="net">Net (ce que les plateformes me reversent)</option><option value="brut">Brut (ce que le client a payé)</option></select></div>
+    <div class="field microF"><label for="bComm">Commission moyenne (% du brut)</label><input id="bComm" type="number" min="0" max="60" step="0.5" inputmode="decimal" placeholder="25"></div>
+    <div class="field sasuF"><label for="bIk">Taux IK (€ / km)</label><input id="bIk" type="number" min="0" step="0.001" inputmode="decimal" placeholder="Ex. 0,636"></div>
+    <div class="field sasuF"><label for="bTva">TVA facturée (%)</label><input id="bTva" type="number" min="0" max="20" step="0.1" inputmode="decimal" placeholder="0 si franchise"></div>
+    <div class="field sasuF"><label for="bPs">Prélèvements sociaux (%)</label><input id="bPs" type="number" min="0" step="0.1" inputmode="decimal" placeholder="18,6"></div>
+    <div class="field sasuF"><label for="bIr">Impôt forfaitaire dividendes (%)</label><input id="bIr" type="number" min="0" step="0.1" inputmode="decimal" placeholder="12,8"></div>
+    <div class="field microF"><label for="bAcre">ACRE</label><select id="bAcre"><option value="0">Sans ACRE</option><option value="1">Avec ACRE</option></select></div>
+    <div class="field microF"><label for="bRate">Taux cotisations sans ACRE (%)</label><input id="bRate" type="number" min="0" step="0.1" inputmode="decimal" placeholder="21,2"></div>
+    <div class="field microF"><label for="bRateAcre">Taux cotisations avec ACRE (%)</label><input id="bRateAcre" type="number" min="0" step="0.1" inputmode="decimal" placeholder="15,9"></div>
+   </div>
+   <div class="hint" style="margin-top:8px">IK : uniquement si le véhicule est à <b>votre nom personnel</b> (pas au nom de la société). Taux selon le barème fiscal (puissance fiscale, km/an ; +20 % pour un électrique). Micro : les cotisations se calculent sur le <b>CA brut payé par le client</b>, pas sur ce que les plateformes reversent.</div>
+  </details>
+  <div class="sectionhead" style="margin:24px 0 4px"><div><h2>Bilan annuel</h2><div class="hint">Touchez un mois pour afficher son bilan.</div></div><select id="year" class="month" style="color:var(--ink);background:#fafbfd;border-color:var(--line)"></select></div>
+  <div style="overflow-x:auto"><table class="ytab"><thead><tr><th>Mois</th><th>CA</th><th>Obj.</th><th>Km</th><th>Jours</th><th>Charges</th><th>Reste*</th></tr></thead><tbody id="yearRows"></tbody><tfoot id="yearFoot"></tfoot></table></div>
+  <div id="yearTax"></div>
   <h2 style="font-size:13px;margin:20px 0 0">Frais par mois</h2><div id="annualChart" class="barwrap"></div>
-  <div class="notice">* Les charges fixes sont estimées sur 12 mois à partir des montants fixes actuellement enregistrés. Pour un historique exact, les changements de tarifs doivent être conservés mois par mois : ce bilan est donc une estimation pour les charges fixes.</div>
+  <div class="notice">* Reste = CA encaissé (après commissions plateformes) − toutes les charges du mois, avant impôts / cotisations. Les charges fixes sont estimées à partir des montants actuellement enregistrés.</div>
  </section>
  <section id="backupPanel" class="section hidden">
   <div class="sectionhead"><div><h2>Sauvegarde et restauration</h2><div class="hint">Conservez une copie de vos charges, dépenses, CA journaliers et chiffres mensuels.</div></div></div>
@@ -226,7 +255,7 @@ const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('fr-FR',
 const defaultFixed=[{id:'insurance',name:'Assurance véhicule',amount:0,period:'month',base:true},{id:'registry',name:'Registre VTC + macaron',amount:0,period:'year',base:true},{id:'accountant',name:'Comptable',amount:0,period:'month',base:true},{id:'phone',name:'Mobile + box Internet',amount:0,period:'month',base:true},{id:'loa',name:'LOA véhicule',amount:0,period:'month',base:true}];
 const emptyData=()=>({version:2,fixed:defaultFixed.map(x=>({...x})),expenses:[],performance:{}});
 let data;try{data=JSON.parse(localStorage.getItem('pvtd_expenses_v2')||localStorage.getItem('pvtd_expenses_v1'))||emptyData()}catch(e){data=emptyData()}
-if(!data.fixed)data.fixed=emptyData().fixed;if(!data.expenses)data.expenses=[];if(!data.performance)data.performance={};if(!Array.isArray(data.revenues))data.revenues=[];if(!data.dayKm||typeof data.dayKm!=='object')data.dayKm={};if(!data.goals||typeof data.goals!=='object')data.goals={};data.revenues.forEach(r=>{if(Number(r.km)>0){data.dayKm[r.date]=(Number(data.dayKm[r.date])||0)+Number(r.km)}delete r.km});if(!data.vehicle)data.vehicle={type:'electric',conso:0,price:0,margin:20};data.version=2;
+if(!data.fixed)data.fixed=emptyData().fixed;if(!data.expenses)data.expenses=[];if(!data.performance)data.performance={};if(!Array.isArray(data.revenues))data.revenues=[];if(!data.dayKm||typeof data.dayKm!=='object')data.dayKm={};if(!data.goals||typeof data.goals!=='object')data.goals={};if(data.bilan&&data.bilan.comm==null)data.bilan.comm=25;if(data.bilan&&!data.bilan.commM)data.bilan.commM={};if(!data.bilan||typeof data.bilan!=='object')data.bilan={status:'sasu',caMode:'net',comm:25,ik:0,tva:0,ps:18.6,ir:12.8,acre:0,rate:21.2,rateAcre:15.9};data.revenues.forEach(r=>{if(Number(r.km)>0){data.dayKm[r.date]=(Number(data.dayKm[r.date])||0)+Number(r.km)}delete r.km});if(!data.vehicle)data.vehicle={type:'electric',conso:0,price:0,margin:20};data.version=2;
 const now=new Date(), localDate=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
 $('month').value=localDate(now).slice(0,7);$('vDate').value=localDate(now);$('caDate').value=localDate(now);$('kmDate').value=localDate(now);
 function save(){try{localStorage.setItem('pvtd_expenses_v2',JSON.stringify(data));localStorage.setItem('pvtd_expenses_v1',JSON.stringify(data))}catch(e){alert("Stockage saturé : téléchargez une sauvegarde et libérez de l'espace.")}render()}
@@ -350,12 +379,99 @@ function render(){
  renderAnnual();
 }
 function renderAnnual(){
- const year=Number($('year').value||now.getFullYear());let fixed=0,variable=0,revenue=0,chart=[];
- for(let i=0;i<12;i++){const m=year+'-'+String(i+1).padStart(2,'0'),t=totals(m),p=perf(m);fixed+=t.f;variable+=t.v;revenue+=Number(p.revenue||0);chart.push({m,total:t.total,month:new Date(year,i,1).toLocaleDateString('fr-FR',{month:'short'})})}
- $('annualFixed').textContent=money(fixed);$('annualVariable').textContent=money(variable);$('annualRevenue').textContent=money(revenue);$('annualProfit').textContent=money(revenue-fixed-variable);
+ const year=Number($('year').value||now.getFullYear());let chart=[],rows=[],T={ca:0,km:0,days:0,ch:0,goal:0,ok:0,n:0};
+ for(let i=0;i<12;i++){const m=year+'-'+String(i+1).padStart(2,'0'),B=bilanData(m);chart.push({m,total:B.charges,month:new Date(year,i,1).toLocaleDateString('fr-FR',{month:'short'})});
+  const has=B.ca>0||B.charges>0&&(B.km>0||B.worked>0);if(B.ca>0||B.km>0||B.worked>0){T.net=(T.net||0)+B.caNet;T.ca+=B.ca;T.km+=B.km;T.days+=B.worked;T.ch+=B.charges;T.goal+=B.goal;T.n++;if(B.reached)T.ok++;}
+  rows.push(`<tr data-m="${m}" class="${m===$('bilanMonth').value?'cur':''}"><td>${new Date(year,i,1).toLocaleDateString('fr-FR',{month:'short'})}</td><td>${B.ca?money(B.ca):'—'}</td><td>${B.ca?(B.reached?'✅':'❌')+' '+Math.round(B.pct)+'%':'—'}</td><td>${B.km?B.km.toLocaleString('fr-FR'):'—'}</td><td>${B.worked||'—'}</td><td>${money(B.charges)}</td><td style="color:${B.caNet-B.charges>=0?'var(--green)':'var(--red)'}">${B.ca||B.km?money(B.caNet-B.charges):'—'}</td></tr>`);}
+ $('yearRows').innerHTML=rows.join('');
+ $('yearFoot').innerHTML=`<tr><td>${year}</td><td>${money(T.ca)}</td><td>${T.n?T.ok+'/'+T.n:'—'}</td><td>${T.km.toLocaleString('fr-FR')}</td><td>${T.days}</td><td>${money(T.ch)}</td><td style="color:${(T.net||0)-T.ch>=0?'var(--green)':'var(--red)'}">${money((T.net||0)-T.ch)}</td></tr>`;
+ document.querySelectorAll('#yearRows tr').forEach(tr=>tr.addEventListener('click',()=>{fillBilanMonths(tr.dataset.m);renderBilan();renderAnnual();$('bilanCard').scrollIntoView({behavior:'smooth',block:'start'})}));
+ // annual tax summary
+ const S=data.bilan||{};let tx='';
+ if(S.status==='sasu'&&(T.ca||T.ch)){let ik=0,caHT=0;for(let i=0;i<12;i++){const B=bilanData(year+'-'+String(i+1).padStart(2,'0'));ik+=B.ik;caHT+=B.caHT;}const res=caHT-T.ch,ben=res-ik,is=isAnnual(ben),div=Math.max(0,ben-is),pfu=div*((Number(S.ps)||0)+(Number(S.ir)||0))/100;
+  tx=`<div class="notice" style="margin-top:10px"><b>SASU ${year} (estimation annuelle)</b> — Bénéfice après IK : ${money(ben)} · IS (15 % jusqu'à 42 500 €, 25 % au-delà) : ${money(is)} · Dividendes nets après flat tax : ${money(div-pfu)} · IK : ${money(ik)} → <b>dans la poche : ${money(Math.min(ik,Math.max(0,res))+div-pfu)}</b></div>`;}
+ else if(S.status==='micro'&&T.ca){let cot=0;for(let i=0;i<12;i++)cot+=bilanData(year+'-'+String(i+1).padStart(2,'0')).cot;let net=0;for(let i=0;i<12;i++)net+=bilanData(year+'-'+String(i+1).padStart(2,'0')).caNet;
+  tx=`<div class="notice" style="margin-top:10px"><b>Micro ${year} (estimation)</b> — Cotisations : ${money(cot)} · <b>dans la poche : ${money(net-cot-T.ch)}</b> (avant impôt sur le revenu)</div>`;}
+ $('yearTax').innerHTML=tx;
  const max=Math.max(1,...chart.map(x=>x.total));$('annualChart').innerHTML=chart.map(x=>`<div class="barcol"><div class="barval">${x.total?Math.round(x.total):''}</div><div class="bar" style="height:${Math.max(2,x.total/max*85)}%"></div><div class="barlabel">${x.month}</div></div>`).join('');
 }
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['home','ca','fixed','variable','performance','annual','backup'].forEach(k=>$(k+'Panel').classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='annual')renderAnnual()}));
+function noCommPlat(n){n=String(n||'').toLowerCase();return /pvtcd|whatsapp|direct|priv/.test(n)}
+function isAnnual(b){if(b<=0)return 0;return Math.min(b,42500)*0.15+Math.max(0,b-42500)*0.25}
+function bilanData(m){
+ const S=data.bilan||{},p=perf(m),t=totals(m),ca=Number(p.revenue)||0,km=Number(p.km)||0,planned=Number((data.performance[m]||{}).days)||0,worked=new Set(monthRevenues(m).map(r=>r.date)).size;
+ const goal=goalFor(m)!=null?goalFor(m):t.total,reached=goal>0?ca>=goal:ca>0,pct=goal>0?ca/goal*100:0;
+ const fixed=data.fixed.filter(c=>Number(c.amount)>0).map(c=>({name:c.name,paid:Number(c.amount),period:c.period,monthly:fixedMonthly(c)}));
+ const em=energyMonth(m),exps=monthExpenses(m).filter(e=>em==null||e.category!=='Carburant / Électricité').sort((a,b)=>a.date.localeCompare(b.date));
+ const charges=t.total,comm=Math.min(90,Math.max(0,S.comm==null?25:Number(S.comm)||0))/100;
+ const caPlat=monthRevenues(m).filter(r=>!noCommPlat(r.platform)).reduce((x,r)=>x+Number(r.amount||0),0)+(p.fromDaily?0:ca);
+ const estComm=S.caMode!=='brut'&&comm<1?caPlat/(1-comm)-caPlat:caPlat*comm,ov=(S.commM||{})[m],commSet=ov!=null&&ov!=='';
+ const commAmt=commSet?Math.max(0,Number(ov)||0):estComm,isMicro=S.status==='micro',caBrut=!isMicro?ca:(S.caMode!=='brut'?ca+commAmt:ca),caNet=!isMicro?ca:(S.caMode!=='brut'?ca:ca-commAmt);
+ const tva=Math.max(0,Number(S.tva)||0)/100,caHT=caNet/(1+tva),ik=km*(Number(S.ik)||0);
+ const resSasu=caHT-charges,ben=resSasu-ik,is=ben>0?ben*0.15:0,div=Math.max(0,ben-is),pfuRate=((Number(S.ps)||0)+(Number(S.ir)||0))/100,divNet=div*(1-pfuRate);
+ const rate=(String(S.acre)==='1'?Number(S.rateAcre):Number(S.rate))||0,cot=caBrut*rate/100;
+ return {m,S,ca,km,planned,worked,goal,reached,pct,fixed,exps,em,charges,caBrut,caNet,commAmt,comm,commSet,estComm,caPlat,tva,caHT,ik,resSasu,ben,is,div,pfuRate,divNet,rate,cot};
+}
+function fillBilanMonths(sel){const ms=new Set([mth(),localDate(now).slice(0,7)]);data.revenues.forEach(r=>r.date&&ms.add(r.date.slice(0,7)));data.expenses.forEach(e=>e.date&&ms.add(e.date.slice(0,7)));Object.keys(data.dayKm||{}).forEach(d=>ms.add(d.slice(0,7)));Object.keys(data.performance||{}).forEach(k=>ms.add(k));
+ const cur=sel||$('bilanMonth').value||mth();ms.add(cur);const list=[...ms].filter(Boolean).sort().reverse();
+ $('bilanMonth').innerHTML=list.map(m=>{const [y,mm]=m.split('-');return `<option value="${m}">${new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</option>`}).join('');$('bilanMonth').value=cur;
+ if($('year').value!==cur.slice(0,4)&&[...$('year').options].some(o=>o.value===cur.slice(0,4)))$('year').value=cur.slice(0,4);}
+function commLbl(B){if(B.commSet)return 'montant réel saisi pour ce mois';const pc=Math.round(B.comm*100);return B.S.caMode!=='brut'?pc+' % du brut : '+money(B.caPlat)+' reversés ÷ '+(1-B.comm).toLocaleString('fr-FR')+' = '+money(B.caPlat+B.estComm)+' brut (hors PVTCD / WhatsApp)':pc+' % de '+money(B.caPlat)+' de CA brut plateformes (hors PVTCD / WhatsApp)'}
+function renderBilan(){
+ const m=$('bilanMonth').value||mth(),B=bilanData(m),S=B.S,[y,mm]=m.split('-'),label=new Date(+y,+mm-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+ const row=(l,v,cls='',sub='')=>`<div class="bil-row ${cls}"><span>${l}${sub?`<small>${sub}</small>`:''}</span><b>${v}</b></div>`;
+ const fixedRows=B.fixed.map(c=>row(esc(c.name),money(c.monthly),'sub',c.period&&c.period!=='month'?money(c.paid)+' '+({year:'par an','2y':'tous les 2 ans','3y':'tous les 3 ans','5y':'tous les 5 ans'}[c.period]||periodLabel(c.period))+' → ramené au mois':'')).join('')||row('Aucune charge fixe','—','sub');
+ const fixedTot=B.fixed.reduce((s,c)=>s+c.monthly,0),expTot=B.exps.reduce((s,e)=>s+Number(e.amount||0),0);
+ const expRows=B.exps.map(e=>row(esc(e.category)+(e.note?' — '+esc(e.note):''),money(e.amount),'sub',new Date(e.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))).join('')+(B.em!=null?row('Énergie estimée',money(B.em),'sub',B.km.toLocaleString('fr-FR')+' km × '+money(energyPerKm())+'/km (remplace les pleins saisis)'):'');
+ let statut='',pocket='',pocketNote='';
+ if(S.status==='sasu'){statut=`<div class="bil-sec"><h3>SASU — IK et dividendes</h3>
+  ${row('CA encaissé'+(B.tva>0?' HT':''),money(B.caHT),'',(B.tva>0?'TVA '+(B.tva*100).toLocaleString('fr-FR')+' % déduite · ':'')+'commissions plateformes autoliquidées, en charges chez le comptable')}
+  ${row('− Toutes les charges du mois','− '+money(B.charges),'minus')}
+  ${row('= Résultat avant IK',money(B.resSasu),'tot')}
+  ${row('IK remboursables','− '+money(B.ik),'minus',B.km.toLocaleString('fr-FR')+' km × '+(Number(S.ik)||0).toLocaleString('fr-FR',{maximumFractionDigits:3})+' €/km'+((Number(S.ik)||0)?'':' — indiquez le taux IK ci-dessous'))}
+  ${row('= Bénéfice imposable',money(B.ben),'tot')}
+  ${row('IS 15 %','− '+money(B.is),'minus','taux réduit jusqu\'à 42 500 € de bénéfice / an')}
+  ${row('Dividendes distribuables',money(B.div))}
+  ${row('Flat tax '+(B.pfuRate*100).toLocaleString('fr-FR')+' %','− '+money(B.div*B.pfuRate),'minus',(Number(S.ir)||0).toLocaleString('fr-FR')+' % impôt + '+(Number(S.ps)||0).toLocaleString('fr-FR')+' % prélèvements sociaux')}
+  ${row('Dividendes nets',money(B.divNet),'plus')}</div>`;
+  const ikPaid=Math.min(B.ik,Math.max(0,B.resSasu));pocket=money(ikPaid+B.divNet);pocketNote=`IK ${money(ikPaid)} (non imposables) + dividendes nets ${money(B.divNet)}`+(B.resSasu<B.ik&&B.ik>0?`<br>⚠️ Résultat insuffisant pour verser toutes les IK (max ${money(Math.max(0,B.resSasu))})`:'');}
+ else if(S.status==='micro'){statut=`<div class="bil-sec"><h3>Micro-entreprise — cotisations sur le CA brut</h3>
+  ${row('CA brut (payé par les clients)',money(B.caBrut),'',S.caMode!=='brut'&&B.commAmt>0?'reconstitué : net reversé + commissions':'')}
+  ${B.commAmt>0?row('Commissions plateformes','− '+money(B.commAmt),'minus',commLbl(B)):''}
+  ${row('= CA réellement encaissé',money(B.caNet),'tot')}
+  ${row('Cotisations '+B.rate.toLocaleString('fr-FR')+' % '+(String(S.acre)==='1'?'(avec ACRE)':'(sans ACRE)'),'− '+money(B.cot),'minus','calculées sur le CA brut '+money(B.caBrut))}
+  ${row('− Toutes les charges du mois','− '+money(B.charges),'minus','non déductibles fiscalement en micro')}
+  ${row('IK','—','','non applicable en micro-entreprise')}</div>`;
+  pocket=money(B.caNet-B.cot-B.charges);pocketNote='après cotisations et charges, avant impôt sur le revenu';}
+ else{pocket=money(B.caNet-B.charges);pocketNote='CA encaissé − charges, avant impôts et cotisations';}
+ $('bilanCard').innerHTML=`<div class="bil-head"><img src="icon-192.png" alt=""><div><b>Bilan de ${label}</b><span>PVTCD PILOT · ${S.status==='sasu'?'SASU':S.status==='micro'?'Micro-entreprise':'Suivi de rentabilité'}</span></div></div>
+  <div class="bil-kpis"><div class="bil-kpi"><span>CA réalisé${S.status==='micro'&&B.commAmt>0?(S.caMode!=='brut'?' (encaissé)':' (brut)'):''}</span><strong>${money(B.ca)}</strong><em>${S.status==='micro'&&B.commAmt>0?(S.caMode!=='brut'?'brut '+money(B.caBrut):'encaissé '+money(B.caNet)):'&nbsp;'}</em></div>
+   <div class="bil-kpi"><span>Objectif</span><strong>${B.goal>0?money(B.goal):'—'}</strong><em>${goalFor(m)!=null?'objectif personnalisé':'= frais du mois'}</em></div>
+   <div class="bil-kpi"><span>Kilomètres</span><strong>${B.km.toLocaleString('fr-FR')} km</strong><em>${B.worked?Math.round(B.km/B.worked)+' km / jour':'&nbsp;'}</em></div>
+   <div class="bil-kpi"><span>Jours travaillés</span><strong>${B.worked}</strong><em>${B.planned?B.planned+' prévus':'&nbsp;'}</em></div></div>
+  <div class="bil-goal ${B.reached?'ok':'ko'}">${B.goal>0?(B.reached?'✅ Objectif atteint — '+Math.round(B.pct)+' % ('+money(B.ca-B.goal)+' au-dessus)':'❌ Objectif non atteint — '+Math.round(B.pct)+' % (il manque '+money(B.goal-B.ca)+')'):'Aucun objectif défini'}</div>
+  <div class="bil-sec"><h3>Charges fixes (montants TTC, ramenés au mois)</h3>${fixedRows}${row('Total charges fixes',money(fixedTot),'tot')}</div>
+  <div class="bil-sec"><h3>Dépenses du mois (TTC)</h3>${expRows||row('Aucune dépense ce mois-ci','—','sub')}${row('Total dépenses',money(expTot+(B.em||0)),'tot')}</div>
+  <div class="bil-sec"><h3>Résultat</h3>${S.status==='micro'&&B.commAmt>0?row('CA brut (payé par les clients)',money(B.caBrut),'plus')+row('− Commissions plateformes','− '+money(B.commAmt),'minus',commLbl(B))+row('= CA encaissé',money(B.caNet)):row('CA encaissé',money(B.ca),'plus')}${row('− Charges fixes','− '+money(fixedTot),'minus')}${row('− Dépenses','− '+money(expTot+(B.em||0)),'minus')}${row('= Reste avant impôts / cotisations',money(B.caNet-B.charges),'tot')}</div>
+  ${statut}
+  <div class="bil-pocket"><span>Dans ma poche</span><strong>${pocket}</strong><em>${pocketNote}</em></div>
+  <div class="bil-note">Estimation indicative générée le ${new Date().toLocaleDateString('fr-FR')} — ne remplace pas un expert-comptable. ${S.status==='sasu'?'IS calculé au mois à 15 % (le seuil de 42 500 € s\'apprécie sur l\'exercice). Sans rémunération du président. ':''}Taux 2026 modifiables dans les réglages.</div>`;
+ document.querySelectorAll('.sasuF').forEach(x=>x.style.display=S.status==='sasu'?'':'none');document.querySelectorAll('.microF').forEach(x=>x.style.display=S.status==='micro'?'':'none');$('bilCommBox').style.display=S.status==='micro'?'':'none';
+ const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};set('bStatus',S.status||'sasu');set('bCaMode',S.caMode||'net');set('bComm',S.comm||'');set('bIk',S.ik||'');set('bTva',S.tva||'');set('bPs',S.ps??18.6);set('bIr',S.ir??12.8);set('bAcre',String(S.acre||0));set('bRate',S.rate??21.2);set('bRateAcre',S.rateAcre??15.9);
+ set('bilComm',B.commSet?B.commAmt:'');$('bilComm').placeholder='Estimation : '+money(B.estComm).replace(/\s/g,' ');$('bilCommHint').innerHTML=B.commSet?'Montant réel saisi. <a href="#" id="bilCommReset" style="color:#8a6a2f;font-weight:700">Revenir à l\'estimation ('+Math.round(B.comm*100)+' %)</a>':'Vide = estimation : '+Math.round(B.comm*100)+' % du brut sur Uber, Bolt, Allocab, Viator… (pas sur PVTCD ni WhatsApp). Saisissez le total réel de vos relevés pour un bilan exact.';const rs=$('bilCommReset');if(rs)rs.addEventListener('click',e=>{e.preventDefault();setCommM(m,null)});
+}
+['bStatus','bCaMode','bComm','bIk','bTva','bPs','bIr','bAcre','bRate','bRateAcre'].forEach(id=>{const el=$(id);el.addEventListener('change',()=>{const n=v=>Math.max(0,Number(v)||0);data.bilan={commM:(data.bilan||{}).commM||{},status:$('bStatus').value,caMode:$('bCaMode').value,comm:n($('bComm').value),ik:n($('bIk').value),tva:n($('bTva').value),ps:n($('bPs').value),ir:n($('bIr').value),acre:$('bAcre').value==='1'?1:0,rate:n($('bRate').value),rateAcre:n($('bRateAcre').value)};save();renderBilan();renderAnnual();})});
+$('bilanMonth').addEventListener('change',()=>{renderBilan();renderAnnual();});
+function setCommM(m,v){data.bilan=data.bilan||{};data.bilan.commM=data.bilan.commM||{};if(v==null||v==='')delete data.bilan.commM[m];else data.bilan.commM[m]=Math.max(0,Number(v)||0);save();renderBilan();renderAnnual();toast(v==null||v===''?'Estimation rétablie':'Commissions enregistrées ✓')}
+$('bilCommOk').addEventListener('click',()=>{setCommM($('bilanMonth').value||mth(),$('bilComm').value)});$('bilComm').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('bilCommOk').click()}});
+function loadLib(src){return new Promise((ok,ko)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>ko(new Error('lib'));document.head.appendChild(sc)})}
+async function bilanCanvas(){await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');return html2canvas($('bilanCard'),{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false})}
+async function shareOrDownload(blob,name){const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function bilanName(ext){return 'Bilan-PVTCD-PILOT-'+($('bilanMonth').value||mth())+'.'+ext}
+$('bilJpg').addEventListener('click',async()=>{const b=$('bilJpg'),t=b.textContent;b.textContent='Création…';b.disabled=true;try{const c=await bilanCanvas();const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));await shareOrDownload(blob,bilanName('jpg'))}catch(e){alert('Impossible de créer l\'image (connexion internet nécessaire la première fois).')}b.textContent=t;b.disabled=false});
+$('bilPdf').addEventListener('click',async()=>{const b=$('bilPdf'),t=b.textContent;b.textContent='Création…';b.disabled=true;try{const c=await bilanCanvas();await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4'});const W=190,H=c.height*W/c.width,img=c.toDataURL('image/jpeg',0.92);let y=10,left=H;const pageH=277;
+ if(H<=pageH){pdf.addImage(img,'JPEG',10,10,W,H)}else{let pos=0;while(left>0){pdf.addImage(img,'JPEG',10,10-pos,W,H);left-=pageH;pos+=pageH;if(left>0)pdf.addPage()}}
+ await shareOrDownload(pdf.output('blob'),bilanName('pdf'))}catch(e){alert('Impossible de créer le PDF (connexion internet nécessaire la première fois).')}b.textContent=t;b.disabled=false});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['home','ca','fixed','variable','performance','annual','backup'].forEach(k=>$(k+'Panel').classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='annual'){fillBilanMonths();renderBilan();renderAnnual()}}));
 $('month').addEventListener('change',render);
 $('addFixed').addEventListener('click',()=>{const name=prompt('Nom de cette charge fixe :');if(!name||!name.trim())return;const amount=Number(prompt('Montant de la charge :','0'));if(!Number.isFinite(amount)||amount<0)return;const _pm=prompt('Durée de cette charge :\n1 = Mensuel\n2 = Annuel\n3 = 2 ans\n4 = 3 ans\n5 = 5 ans','1');if(_pm===null)return;const _period={'1':'month','2':'year','3':'2y','4':'3y','5':'5y'}[String(_pm).trim()]||'month';data.fixed.push({id:'custom_'+Date.now(),name:name.trim(),amount,period:_period,base:false});save()});
 $('variableForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('vAmount').value);if(!(amount>0))return;data.expenses.push({id:'e_'+Date.now(),category:$('vCategory').value,amount,date:$('vDate').value,note:$('vNote').value.trim()});$('vAmount').value='';$('vNote').value='';save()});
