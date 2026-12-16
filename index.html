@@ -2535,6 +2535,7 @@ const BK_DEFAULT={beneficiary:"PARISVTCDRIVER",iban:"FR7616958000014883777337715
 let CO=Object.assign({},CO_DEFAULT), BK=Object.assign({},BK_DEFAULT);
 function ibanFmt(s){return String(s||'').replace(/\s+/g,'').replace(/(.{4})/g,'$1 ').trim();}
 async function loadCompany(){try{const {data}=await sb.from('settings').select('key,value').in('key',['identity','bank','pricing']);(data||[]).forEach(r=>{if(r.key==='identity'&&r.value)CO=Object.assign({},CO_DEFAULT,r.value);if(r.key==='bank'&&r.value)BK=Object.assign({},BK_DEFAULT,r.value);if(r.key==='pricing'&&r.value)applyPricing(r.value);});}catch(e){}try{recalc();}catch(e){}}
+/* tarifs Admin au chargement */ try{ if(sb) loadCompany(); }catch(e){}
 // Charge jsPDF uniquement quand on en a besoin (au clic), pour ne pas bloquer le premier affichage
 function ensureJsPDF(){return window.jspdf?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res();s.onerror=rej;document.head.appendChild(s);});}
 
