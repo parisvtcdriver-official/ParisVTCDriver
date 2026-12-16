@@ -353,6 +353,16 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
           </table>
           <div style="margin-top:14px;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:#9aa3b2;font-weight:600">Péage autoroute par destination (€, aller simple depuis Paris) — appliqué si « Péage inclus » est coché</div>
           <div id="ptGrid"></div>
+          <div style="margin:18px 0 4px;color:var(--gold-2);font-weight:700;font-size:13px">➕ Mes péages ajoutés (prioritaires sur la grille)</div>
+          <div style="font-size:12px;color:var(--muted-2);margin-bottom:8px">Ville + code postal + prix du péage (aller simple, au départ ou à destination de Paris). Le code postal évite les homonymes : s'il est présent dans l'adresse du client, le péage s'applique directement.</div>
+          <div id="tcList"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+            <input class="prc" id="tcName" placeholder="Ville (ex : Provins)" style="width:200px;text-align:left">
+            <input class="prc" id="tcCp" placeholder="Code postal" maxlength="5" inputmode="numeric" style="width:110px;text-align:left">
+            <input class="prc" id="tcAmt" type="number" step="0.1" min="0" placeholder="Prix €" style="width:90px">
+            <button class="btn-mini gold" type="button" onclick="addTollCustom()">+ Ajouter</button>
+            <span class="sub2">puis « Enregistrer les tarifs »</span>
+          </div>
         </div>
         <div style="margin-top:16px;display:flex;align-items:center;gap:14px">
           <button class="btn-mini gold" onclick="savePricing()">Enregistrer les tarifs</button>
@@ -438,6 +448,7 @@ const PRICING_DEFAULT={
   nightSurcharge:{amount:10, from:23, to:5},
   noToll:{kmPct:15, minPct:20},
   bigGroup:{over:7, amount:10},
+  tollCustom:[],
   tollDest:{"deauville":25,"honfleur":30,"cabourg":25,"caen":30,"rouen":19,"lehavre":25,"etretat":30,"lille":20,"calais":24,"boulogne":23,"touquet":25,"amiens":11,"beauvais":5,"reims":18,"orleans":12,"chartres":8,"dourdan":1.7,"rambouillet":2,"ablis":3.7,"allainville":4,"fontainebleau":4,"nemours":3.3,"montargis":7,"sens":8,"mantes":5,"vernon":7,"evreux":5,"lyon":42,"valence":50,"avignon":65,"aix":70,"marseille":70,"toulon":79,"sttropez":90,"cannes":85,"antibes":90,"nice":91,"monaco":95,"menton":100,"grenoble":67,"chambery":65,"annecy":65,"chamonix":55,"nimes":60,"montpellier":55,"beziers":60,"narbonne":60,"carcassonne":65,"toulouse":41,"perpignan":66,"collioure":70,"albi":50,"lourdes":90,"tarbes":85,"tours":27,"poitiers":41,"niort":45,"larochelle":49,"royan":55,"bordeaux":61,"arcachon":65,"bayonne":65,"hendaye":80,"biarritz":76,"pau":75,"angouleme":45,"limoges":18,"lemans":22,"angers":33,"nantes":44,"rennes":33,"saintmalo":35,"vannes":35,"lorient":40,"quimper":45,"brest":55,"montstmichel":30,"cherbourg":30,"troyes":12,"auxerre":12,"dijon":25,"besancon":36,"nancy":30,"metz":25,"strasbourg":45,"colmar":50,"mulhouse":48,"epinal":35},
   veh:{ electrique:{km:1.80,min:0.50}, premium:{km:2.40,min:0.60}, van:{km:3.00,min:0.70} },
   floors:{
@@ -455,6 +466,7 @@ function mergePricing(v){var P=JSON.parse(JSON.stringify(PRICING_DEFAULT)); if(v
   if(v.noToll)P.noToll=Object.assign({},P.noToll,v.noToll);
   if(v.bigGroup)P.bigGroup=Object.assign({},P.bigGroup,v.bigGroup);
   if(v.tollDest)P.tollDest=Object.assign({},P.tollDest,v.tollDest);
+  if(Array.isArray(v.tollCustom))P.tollCustom=v.tollCustom.slice();
   if(v.veh)Object.keys(v.veh).forEach(function(k){P.veh[k]=Object.assign({},P.veh[k]||{},v.veh[k]);});
   if(v.floors)Object.keys(v.floors).forEach(function(z){P.floors[z]=Object.assign({},P.floors[z]||{},v.floors[z]);});
 } return P;}
@@ -476,7 +488,25 @@ function buildTollGrid(){var box=document.getElementById('ptGrid');if(!box||box.
     g[1].forEach(function(r){h+='<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--txt)"><span>'+r[1]+'</span><input class="prc" id="pt_'+r[0]+'" type="number" step="0.1" min="0"></label>';});
     h+='</div>';});
   box.innerHTML=h;box.dataset.built='1';}
-function fillPricingForm(){buildTollGrid();var P=PRICING,g=function(id,val){var el=document.getElementById(id);if(el)el.value=(val==null?'':val);};
+let TC_EDIT=[];
+function tcEsc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function renderTollCustom(){var box=document.getElementById('tcList');if(!box)return;
+  if(!TC_EDIT.length){box.innerHTML='<div class="sub2" style="padding:6px 0">Aucun péage ajouté pour l\'instant.</div>';return;}
+  box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:6px 14px">'+TC_EDIT.map(function(c,i){
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:13px">'
+      +'<input class="prc" value="'+tcEsc(c.name)+'" oninput="TC_EDIT['+i+'].name=this.value" style="flex:1;min-width:0;text-align:left">'
+      +'<input class="prc" value="'+tcEsc(c.cp)+'" maxlength="5" inputmode="numeric" oninput="TC_EDIT['+i+'].cp=this.value.replace(/\\D/g,\'\')" style="width:72px;text-align:left">'
+      +'<input class="prc" type="number" step="0.1" min="0" value="'+tcEsc(c.amount)+'" oninput="TC_EDIT['+i+'].amount=parseFloat(String(this.value).replace(\',\',\'.\'))||0" style="width:70px">€'
+      +'<button class="btn-mini" type="button" title="Supprimer" style="border-color:rgba(248,113,113,.4);color:var(--red);padding:5px 8px" onclick="delTollCustom('+i+')">🗑</button></div>';}).join('')+'</div>';}
+function addTollCustom(){var n=(document.getElementById('tcName').value||'').trim(),cp=(document.getElementById('tcCp').value||'').replace(/\D/g,''),a=parseFloat(String(document.getElementById('tcAmt').value).replace(',','.'));
+  if(!n){toast('Indiquez la ville');return;} if(cp&&cp.length!==5){toast('Code postal : 5 chiffres');return;} if(!(a>0)){toast('Indiquez le prix du péage');return;}
+  var i=TC_EDIT.findIndex(function(c){return c.name.toLowerCase()===n.toLowerCase()&&(c.cp||'')===cp;});
+  if(i>=0)TC_EDIT[i].amount=a; else TC_EDIT.push({name:n,cp:cp,amount:a});
+  ['tcName','tcCp','tcAmt'].forEach(function(id){document.getElementById(id).value='';});
+  renderTollCustom(); var m=document.getElementById('prMsg'); if(m){m.textContent='Péage ajouté — pensez à enregistrer';m.style.color='var(--amber)';}}
+function delTollCustom(i){var c=TC_EDIT[i];if(!c)return;if(!confirm('Retirer le péage '+c.name+(c.cp?' ('+c.cp+')':'')+' ?'))return;TC_EDIT.splice(i,1);renderTollCustom();
+  var m=document.getElementById('prMsg'); if(m){m.textContent='Péage retiré — pensez à enregistrer';m.style.color='var(--amber)';}}
+function fillPricingForm(){buildTollGrid();TC_EDIT=JSON.parse(JSON.stringify(PRICING.tollCustom||[]));renderTollCustom();var P=PRICING,g=function(id,val){var el=document.getElementById(id);if(el)el.value=(val==null?'':val);};
   g('prSeuil',P.seuilRemiseKm); g('prRemise',Math.round((1-(P.coefRemise||0.8))*100)); g('prRayon',P.rayonLocalKm); g('prAvg',P.avgMinPerKm);
   g('prNight',P.nightSurcharge&&P.nightSurcharge.amount); g('prNightFrom',P.nightSurcharge&&P.nightSurcharge.from); g('prNightTo',P.nightSurcharge&&P.nightSurcharge.to);
   g('prRush',P.traffic&&P.traffic.rush);
@@ -497,6 +527,7 @@ async function savePricing(){
     noToll:{kmPct:num('prNoTollKm',P.noToll.kmPct), minPct:num('prNoTollMin',P.noToll.minPct)},
     bigGroup:{over:num('prGroupOver',P.bigGroup.over), amount:num('prGroupAmt',P.bigGroup.amount)},
     tollDest:(function(){var o={};Object.keys(PRICING_DEFAULT.tollDest).forEach(function(k){o[k]=num('pt_'+k,(P.tollDest&&P.tollDest[k]!=null)?P.tollDest[k]:PRICING_DEFAULT.tollDest[k]);});return o;})(),
+    tollCustom:TC_EDIT.filter(function(c){return c&&String(c.name||'').trim()&&+c.amount>0;}).map(function(c){return {name:String(c.name).trim(),cp:String(c.cp||'').replace(/\D/g,'').slice(0,5),amount:Math.round(+c.amount*100)/100};}),
     veh:{}, floors:{}
   };
   ['electrique','premium','van'].forEach(function(vk){ value.veh[vk]={km:num('pr_'+vk+'_km',P.veh[vk].km), min:num('pr_'+vk+'_min',P.veh[vk].min)}; });

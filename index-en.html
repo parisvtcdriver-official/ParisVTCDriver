@@ -1867,6 +1867,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.noToll){TRANSFER.noToll=Object.assign({},TRANSFER.noToll,p.noToll);}
     if(p.bigGroup){TRANSFER.bigGroup=Object.assign({},TRANSFER.bigGroup,p.bigGroup);}
     if(p.tollDest){TRANSFER.tollDest=Object.assign({},TRANSFER.tollDest,p.tollDest);}
+    if(Array.isArray(p.tollCustom)){TRANSFER.tollCustom=p.tollCustom.filter(function(c){return c&&c.name&&+c.amount>0;});}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
     if(p.floors){Object.keys(p.floors).forEach(function(z){var sv=SERVICES.find(function(x){return x.id===z;});if(sv)sv.price=Object.assign({},sv.price,p.floors[z]);});}
   }catch(e){}
@@ -1898,8 +1899,23 @@ function _normAddr(a){return String(a||"").toLowerCase().normalize("NFD").replac
 function _isIdf(x){ if(/(^|\D)(75|92|93|94)\d{3}(\D|$)/.test(x)) return true; return /(^|[^a-z])paris([^a-z]|$)/.test(x) && !/(^|\D)\d{5}(\D|$)/.test(x); } // Paris + petite couronne : jamais de péage
 function _kwMatch(x,w){ var e=w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); return new RegExp("(^|[^a-z0-9])"+e+"([^a-z0-9]|$)").test(x); }
 function _depts(x){ var m=x.match(/(^|\D)(\d{5})(?=\D|$)/g)||[]; return m.map(function(t){return t.replace(/\D/g,"").slice(0,2);}); }
+/* Péages ajoutés depuis l'Admin : [{name, cp, amount}] — prioritaires sur la grille */
+function _tcNorm(x){ return _normAddr(x).replace(/[-'\u2019]/g," ").replace(/\s+/g," ").trim(); }
+function tollCustomFor(x){
+  var L=TRANSFER.tollCustom||[]; if(!L.length||!x) return null; var xs=_tcNorm(x), deps=_depts(x);
+  for(var i=0;i<L.length;i++){ var c=L[i], cp=String(c.cp||"").replace(/\D/g,"");
+    if(cp.length===5 && new RegExp("(^|\\D)"+cp+"(\\D|$)").test(x)) return +c.amount||0;   // code postal exact
+  }
+  if(_isIdf(x)) return null;
+  for(var j=0;j<L.length;j++){ var e=L[j], n=_tcNorm(e.name), cp2=String(e.cp||"").replace(/\D/g,"");
+    if(!n || !_kwMatch(xs,n)) continue;
+    if(deps.length && cp2.length===5 && deps.indexOf(cp2.slice(0,2))<0) continue;   // homonyme d'un autre département
+    return +e.amount||0; }
+  return null;
+}
 function tollDestFor(s){
   var tbl=TRANSFER.tollDest||{}; var txts=[_normAddr(s.dropoff),_normAddr(s.pickup)];
+  for(var u=0;u<txts.length;u++){ var cv=tollCustomFor(txts[u]); if(cv!=null) return cv; }
   for(var t=0;t<txts.length;t++){ var x=txts[t]; if(!x||_isIdf(x)) continue;   // Paris / Île-de-France : jamais de péage
     var deps=_depts(x);                                                          // départements trouvés dans l'adresse (codes postaux)
     for(var i=0;i<TOLL_DEST.length;i++){ var d=TOLL_DEST[i];
