@@ -2118,7 +2118,23 @@ function localParisApplies(s){if(!s||s.type==='hourly')return false;if(s.pickLat
 function setPickCoords(id,lat,lng){var s=services.find(function(x){return x.id===id;});if(!s)return;s.pickLat=lat;s.pickLng=lng;computeTrip(id);}
 function applyRoadPick(id,km){var s=services.find(function(x){return x.id===id;});if(!s)return;s.pickKm=km;autoType(id);recalc();try{saveForm();}catch(e){}}
 function roadDistancePick(id,lat,lng){if(lat==null)return;var key=lat.toFixed(4)+","+lng.toFixed(4)+"@"+SIEGE.lat.toFixed(4)+","+SIEGE.lng.toFixed(4);if(_roadCache[key]!=null){applyRoadPick(id,_roadCache[key]);return;}roadKm(SIEGE.lng,SIEGE.lat,lng,lat).then(function(km){if(km!=null){_roadCache[key]=km;applyRoadPick(id,km);}});}
-function geocodePick(id,label){label=(label||'').trim();if(label.length<3)return;if(_geoCache[label]){setPickCoords(id,_geoCache[label][0],_geoCache[label][1]);return;}fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(label)+'&limit=1&lang='+(LANG==='fr'?'fr':'en')+'&lat='+SIEGE.lat+'&lon='+SIEGE.lng).then(function(r){return r.json();}).then(function(d){var g=d&&d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;if(g){_geoCache[label]=[g[1],g[0]];setPickCoords(id,g[1],g[0]);}}).catch(function(){});}
+/* Géocodage fiable : coordonnées connues (lieux curés + suggestions) ; réponses périmées ignorées ; jamais d'anciennes coordonnées conservées */
+function _geoSimplify(l){ var a=String(l||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(); var parts=a.split(','); var out=[]; if(a!==l) out.push(a); if(parts.length>1){ out.push(parts.slice(1).join(',').trim()); out.push(parts[0].trim()); } return out.filter(function(x){return x&&x.length>=3;}); }
+function geocodeAddr(id,label,which){ label=(label||'').trim(); if(label.length<3) return;
+  var setFn=(which==='pickup')?setPickCoords:setDropCoords;
+  var stillSame=function(){ var s=services.find(function(x){return x.id===id;}); return !!s && String(s[which]||'').trim()===label; };
+  if(_geoCache[label]){ setFn(id,_geoCache[label][0],_geoCache[label][1]); return; }
+  var tries=[label].concat(_geoSimplify(label));
+  (function next(i){ if(i>=tries.length){ if(stillSame()){ var s=services.find(function(x){return x.id===id;}); if(s){ if(which==='pickup'){s.pickLat=null;s.pickLng=null;}else{s.dropLat=null;s.dropLng=null;} s.tripKm=null; s.tripMin=null; s.dispKm=null; s.dispMin=null; autoType(id); recalc(); } } return; }
+    fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(tries[i])+'&limit=1&lang='+(LANG==='fr'?'fr':'en')+'&lat='+SIEGE.lat+'&lon='+SIEGE.lng).then(function(r){return r.json();}).then(function(d){
+      var g=d&&d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;
+      if(!stillSame()) return;                                   // l'adresse a changé entre-temps → réponse ignorée
+      if(g){ _geoCache[label]=[g[1],g[0]]; setFn(id,g[1],g[0]); } else next(i+1);
+    }).catch(function(){ if(stillSame()) next(i+1); });
+  })(0);
+}
+function geocodePick(id,label){ geocodeAddr(id,label,'pickup'); }
+function geocodeDrop(id,label){ geocodeAddr(id,label,'dropoff'); }
 function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(!s)return;
   if(s.pickLat==null||s.dropLat==null){autoType(id);recalc();return;}
   // estimation immédiate (vol d'oiseau) le temps d'obtenir l'itinéraire réel
@@ -2129,12 +2145,13 @@ function computeTrip(id){var s=services.find(function(x){return x.id===id;});if(
   var key=s.pickLat.toFixed(4)+","+s.pickLng.toFixed(4)+">"+s.dropLat.toFixed(4)+","+s.dropLng.toFixed(4)+"|t"+(avoid?0:1)+"|"+hourBucket;
   // Affichage seulement : itinéraire AUTOROUTE quand « Péage inclus » est coché (le prix reste sur l'itinéraire sans péage)
   var dkey=key.replace("|t0|","|t1|");
+  s._tripReq=key; var cur=function(x){ return x && x._tripReq===key; }; // ignore les réponses d'un ancien calcul (heure / adresse modifiées)
   function loadDisp(){ var s3=services.find(function(x){return x.id===id;}); if(!s3||!s3.toll) return;
     if(_tripCache[dkey]!=null){ s3.dispKm=_tripCache[dkey].km; s3.dispMin=_tripCache[dkey].min; recalc(); return; }
-    routeGoogle(s3.pickLat,s3.pickLng,s3.dropLat,s3.dropLng,false,dep).then(function(g){ if(g&&g.km!=null){ _tripCache[dkey]={km:g.km,min:Math.round(g.min),src:'google',toll:null}; var s4=services.find(function(x){return x.id===id;}); if(s4&&s4.toll){ s4.dispKm=g.km; s4.dispMin=Math.round(g.min); recalc(); } } });
+    routeGoogle(s3.pickLat,s3.pickLng,s3.dropLat,s3.dropLng,false,dep).then(function(g){ if(g&&g.km!=null){ _tripCache[dkey]={km:g.km,min:Math.round(g.min),src:'google',toll:null}; var s4=services.find(function(x){return x.id===id;}); if(cur(s4)&&s4.toll){ s4.dispKm=g.km; s4.dispMin=Math.round(g.min); recalc(); } } });
   }
   if(_tripCache[key]!=null){ s.tripKm=_tripCache[key].km; s.tripMin=_tripCache[key].min; s.routeSrc=_tripCache[key].src; s.tripToll=_tripCache[key].toll; autoType(id); recalc(); loadDisp(); return; }
-  function store(km,min,src,toll){ var m=Math.round(min!=null?min:km*(TRANSFER.avgMinPerKm||1.8)); var tl=(toll!=null?Math.round(toll*100)/100:null); _tripCache[key]={km:km,min:m,src:src,toll:tl}; var s2=services.find(function(x){return x.id===id;}); if(s2){ s2.tripKm=km; s2.tripMin=m; s2.routeSrc=src; s2.tripToll=tl; autoType(id); recalc(); try{saveForm();}catch(e){} } }
+  function store(km,min,src,toll){ var m=Math.round(min!=null?min:km*(TRANSFER.avgMinPerKm||1.8)); var tl=(toll!=null?Math.round(toll*100)/100:null); _tripCache[key]={km:km,min:m,src:src,toll:tl}; var s2=services.find(function(x){return x.id===id;}); if(cur(s2)){ s2.tripKm=km; s2.tripMin=m; s2.routeSrc=src; s2.tripToll=tl; autoType(id); recalc(); try{saveForm();}catch(e){} } }
   routeGoogle(s.pickLat,s.pickLng,s.dropLat,s.dropLng,avoid,dep).then(function(g){
     if(g&&g.km!=null){ store(g.km,g.min,'google',g.toll); loadDisp(); return; }
     roadKmFull(s.pickLng,s.pickLat,s.dropLng,s.dropLat).then(function(rr){ if(rr&&rr.km!=null) store(rr.km,rr.min,'osrm',null); });
@@ -2144,7 +2161,6 @@ function setDropCoords(id,lat,lng){var s=services.find(function(x){return x.id==
 function applyRoad(id,km){var s=services.find(function(x){return x.id===id;});if(!s)return;s.distKm=km;s.roadKm=km;autoType(id);recalc();try{saveForm();}catch(e){}}
 function roadKm(fromLng,fromLat,toLng,toLat){return new Promise(function(res){function osrm(){fetch("https://router.project-osrm.org/route/v1/driving/"+fromLng+","+fromLat+";"+toLng+","+toLat+"?overview=false&alternatives=false&steps=false").then(function(r){return r.json();}).then(function(d){res(d&&d.code==="Ok"&&d.routes&&d.routes[0]?d.routes[0].distance/1000:null);}).catch(function(){res(null);});}if(typeof sb!=="undefined"&&sb&&sb.functions){sb.functions.invoke("route",{body:{from:[fromLng,fromLat],to:[toLng,toLat]}}).then(function(r){var km=r&&r.data&&r.data.km;if(km!=null)res(km);else osrm();}).catch(function(){osrm();});}else osrm();});}
 function roadDistance(id,lat,lng){if(lat==null)return;var key=lat.toFixed(4)+","+lng.toFixed(4)+"@"+SIEGE.lat.toFixed(4)+","+SIEGE.lng.toFixed(4);if(_roadCache[key]!=null){applyRoad(id,_roadCache[key]);return;}roadKm(SIEGE.lng,SIEGE.lat,lng,lat).then(function(km){if(km!=null){_roadCache[key]=km;applyRoad(id,km);}});}
-function geocodeDrop(id,label){label=(label||'').trim();if(label.length<3)return;if(_geoCache[label]){setDropCoords(id,_geoCache[label][0],_geoCache[label][1]);return;}fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(label)+'&limit=1&lang='+(LANG==='fr'?'fr':'en')+'&lat='+SIEGE.lat+'&lon='+SIEGE.lng).then(function(r){return r.json();}).then(function(d){var g=d&&d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;if(g){_geoCache[label]=[g[1],g[0]];setDropCoords(id,g[1],g[0]);}}).catch(function(){});}
 (function(){if(localStorage.getItem('pvtc_siege'))return;fetch('https://photon.komoot.io/api/?q='+encodeURIComponent('38 Avenue des Anciens Combattants Afrique du Nord 93420 Villepinte')+'&limit=1&lang=fr').then(function(r){return r.json();}).then(function(d){var g=d&&d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;if(g){SIEGE={lat:g[1],lng:g[0]};try{localStorage.setItem('pvtc_siege',JSON.stringify(SIEGE));}catch(e){}services.forEach(function(s){if(s.dropLat!=null)s.distKm=_hav(SIEGE.lat,SIEGE.lng,s.dropLat,s.dropLng);if(s.pickLat!=null)s.pickKm=_hav(SIEGE.lat,SIEGE.lng,s.pickLat,s.pickLng);});recalc();}}).catch(function(){});})();
 function seatFee(o){return (o.baby||0)*SEAT_PRICE.baby + (o.boost||0)*SEAT_PRICE.boost;}
 function seatLabel(o){const a=[];if(o.baby)a.push(`${o.baby}× ${t("babyseat")}`);if(o.boost)a.push(`${o.boost}× ${t("booster")}`);return a.join(" · ");}
@@ -2717,41 +2733,42 @@ document.addEventListener("click",e=>{if(!e.target.closest("#c_addr")&&!e.target
 
 /* ---------------- PER-SERVICE PICKUP / DROP-OFF AUTOCOMPLETE (addresses + POIs) ---------------- */
 const POIS=[
-  {l:"Aéroport Paris-Charles de Gaulle (CDG), 95700 Roissy-en-France", kw:"cdg charles de gaulle roissy aeroport airport", ic:"plane"},
-  {l:"CDG Terminal 1 (T1), 95700 Roissy-en-France", kw:"cdg t1 terminal 1 cdg 1 roissy charles de gaulle aeroport airport hall", ic:"plane"},
-  {l:"CDG Terminal 2A (T2A), 95700 Roissy-en-France", kw:"cdg t2a terminal 2a cdg 2a roissy charles de gaulle aeroport airport", ic:"plane"},
-  {l:"CDG Terminal 2B (T2B), 95700 Roissy-en-France", kw:"cdg t2b terminal 2b cdg 2b roissy charles de gaulle aeroport airport", ic:"plane"},
-  {l:"CDG Terminal 2C (T2C), 95700 Roissy-en-France", kw:"cdg t2c terminal 2c cdg 2c roissy charles de gaulle aeroport airport", ic:"plane"},
-  {l:"CDG Terminal 2D (T2D), 95700 Roissy-en-France", kw:"cdg t2d terminal 2d cdg 2d roissy charles de gaulle aeroport airport", ic:"plane"},
-  {l:"CDG Terminal 2E (T2E), 95700 Roissy-en-France", kw:"cdg t2e terminal 2e cdg 2e roissy charles de gaulle aeroport airport hall k l m", ic:"plane"},
-  {l:"CDG Terminal 2F (T2F), 95700 Roissy-en-France", kw:"cdg t2f terminal 2f cdg 2f roissy charles de gaulle aeroport airport", ic:"plane"},
-  {l:"CDG Terminal 2G (T2G), 95700 Roissy-en-France", kw:"cdg t2g terminal 2g cdg 2g roissy charles de gaulle aeroport airport navette", ic:"plane"},
-  {l:"CDG Terminal 3 (T3), 95700 Roissy-en-France", kw:"cdg t3 terminal 3 cdg 3 roissy charles de gaulle aeroport airport", ic:"plane"},
-  {l:"Gare Aéroport CDG 2 – TGV / RER, 95700 Roissy-en-France", kw:"cdg gare tgv rer aeroport 2 roissy charles de gaulle train", ic:"train"},
-  {l:"Aéroport Paris-Orly (ORY), 94390 Orly", kw:"orly ory aeroport airport", ic:"plane"},
-  {l:"Orly 1 (ex-Orly Ouest), 94390 Orly", kw:"orly 1 orly ouest ory terminal 1 aeroport airport", ic:"plane"},
-  {l:"Orly 2 (ex-Orly Ouest), 94390 Orly", kw:"orly 2 orly ouest ory terminal 2 aeroport airport", ic:"plane"},
-  {l:"Orly 3 (ex-Orly Sud), 94390 Orly", kw:"orly 3 orly sud ory terminal 3 aeroport airport", ic:"plane"},
-  {l:"Orly 4 (ex-Orly Sud), 94390 Orly", kw:"orly 4 orly sud ory terminal 4 aeroport airport", ic:"plane"},
-  {l:"Aéroport Paris-Beauvais (BVA), 60000 Tillé", kw:"beauvais bva tille aeroport airport", ic:"plane"},
-  {l:"Aéroport du Bourget (LBG), 93350 Le Bourget", kw:"bourget lbg aeroport airport affaires aviation", ic:"plane"},
-  {l:"Disneyland Paris, 77700 Marne-la-Vallée", kw:"disney disneyland marne la vallee chessy parc", ic:"star"},
-  {l:"Gare de Marne-la-Vallée – Chessy (TGV), 77700 Chessy", kw:"marne la vallee chessy tgv gare disney train rer", ic:"train"},
-  {l:"Parc Astérix, 60128 Plailly", kw:"asterix parc plailly", ic:"star"},
-  {l:"Gare du Nord, 75010 Paris", kw:"gare du nord eurostar thalys train", ic:"train"},
-  {l:"Gare de Lyon, 75012 Paris", kw:"gare de lyon tgv train", ic:"train"},
-  {l:"Gare Montparnasse, 75015 Paris", kw:"gare montparnasse tgv train", ic:"train"},
-  {l:"Gare de l'Est, 75010 Paris", kw:"gare de l est train", ic:"train"},
-  {l:"Gare Saint-Lazare, 75008 Paris", kw:"gare saint lazare train", ic:"train"},
-  {l:"Gare d'Austerlitz, 75013 Paris", kw:"gare austerlitz train", ic:"train"},
-  {l:"Gare de Bercy, 75012 Paris", kw:"gare bercy train", ic:"train"},
-  {l:"Château de Versailles, 78000 Versailles", kw:"versailles chateau", ic:"star"},
-  {l:"Palais des Congrès — Porte Maillot, 75017 Paris", kw:"palais des congres porte maillot", ic:"pin"},
-  {l:"Paris Expo — Porte de Versailles, 75015 Paris", kw:"porte de versailles paris expo salon", ic:"pin"},
-  {l:"Parc des Expositions Villepinte, 93420 Villepinte", kw:"villepinte parc expositions paris nord salon", ic:"pin"},
-  {l:"Tour Eiffel, 75007 Paris", kw:"tour eiffel", ic:"pin"},
-  {l:"Stade de France, 93200 Saint-Denis", kw:"stade de france saint denis", ic:"pin"},
+  {l:"Aéroport Paris-Charles de Gaulle (CDG), 95700 Roissy-en-France", kw:"cdg charles de gaulle roissy aeroport airport", ic:"plane", c:[49.0097,2.5479]},
+  {l:"CDG Terminal 1 (T1), 95700 Roissy-en-France", kw:"cdg t1 terminal 1 cdg 1 roissy charles de gaulle aeroport airport hall", ic:"plane", c:[49.0149,2.5413]},
+  {l:"CDG Terminal 2A (T2A), 95700 Roissy-en-France", kw:"cdg t2a terminal 2a cdg 2a roissy charles de gaulle aeroport airport", ic:"plane", c:[49.0029,2.5619]},
+  {l:"CDG Terminal 2B (T2B), 95700 Roissy-en-France", kw:"cdg t2b terminal 2b cdg 2b roissy charles de gaulle aeroport airport", ic:"plane", c:[49.0057,2.5609]},
+  {l:"CDG Terminal 2C (T2C), 95700 Roissy-en-France", kw:"cdg t2c terminal 2c cdg 2c roissy charles de gaulle aeroport airport", ic:"plane", c:[49.0034,2.5643]},
+  {l:"CDG Terminal 2D (T2D), 95700 Roissy-en-France", kw:"cdg t2d terminal 2d cdg 2d roissy charles de gaulle aeroport airport", ic:"plane", c:[49.0063,2.5639]},
+  {l:"CDG Terminal 2E (T2E), 95700 Roissy-en-France", kw:"cdg t2e terminal 2e cdg 2e roissy charles de gaulle aeroport airport hall k l m", ic:"plane", c:[49.0045,2.572]},
+  {l:"CDG Terminal 2F (T2F), 95700 Roissy-en-France", kw:"cdg t2f terminal 2f cdg 2f roissy charles de gaulle aeroport airport", ic:"plane", c:[49.0047,2.5746]},
+  {l:"CDG Terminal 2G (T2G), 95700 Roissy-en-France", kw:"cdg t2g terminal 2g cdg 2g roissy charles de gaulle aeroport airport navette", ic:"plane", c:[49.006,2.595]},
+  {l:"CDG Terminal 3 (T3), 95700 Roissy-en-France", kw:"cdg t3 terminal 3 cdg 3 roissy charles de gaulle aeroport airport", ic:"plane", c:[49.0115,2.559]},
+  {l:"Gare Aéroport CDG 2 – TGV / RER, 95700 Roissy-en-France", kw:"cdg gare tgv rer aeroport 2 roissy charles de gaulle train", ic:"train", c:[49.0042,2.571]},
+  {l:"Aéroport Paris-Orly (ORY), 94390 Orly", kw:"orly ory aeroport airport", ic:"plane", c:[48.7262,2.3652]},
+  {l:"Orly 1 (ex-Orly Ouest), 94390 Orly", kw:"orly 1 orly ouest ory terminal 1 aeroport airport", ic:"plane", c:[48.7286,2.3594]},
+  {l:"Orly 2 (ex-Orly Ouest), 94390 Orly", kw:"orly 2 orly ouest ory terminal 2 aeroport airport", ic:"plane", c:[48.7286,2.3594]},
+  {l:"Orly 3 (ex-Orly Sud), 94390 Orly", kw:"orly 3 orly sud ory terminal 3 aeroport airport", ic:"plane", c:[48.7234,2.3698]},
+  {l:"Orly 4 (ex-Orly Sud), 94390 Orly", kw:"orly 4 orly sud ory terminal 4 aeroport airport", ic:"plane", c:[48.7234,2.3698]},
+  {l:"Aéroport Paris-Beauvais (BVA), 60000 Tillé", kw:"beauvais bva tille aeroport airport", ic:"plane", c:[49.4545,2.1128]},
+  {l:"Aéroport du Bourget (LBG), 93350 Le Bourget", kw:"bourget lbg aeroport airport affaires aviation", ic:"plane", c:[48.9614,2.437]},
+  {l:"Disneyland Paris, 77700 Marne-la-Vallée", kw:"disney disneyland marne la vallee chessy parc", ic:"star", c:[48.8722,2.7758]},
+  {l:"Gare de Marne-la-Vallée – Chessy (TGV), 77700 Chessy", kw:"marne la vallee chessy tgv gare disney train rer", ic:"train", c:[48.8696,2.7828]},
+  {l:"Parc Astérix, 60128 Plailly", kw:"asterix parc plailly", ic:"star", c:[49.134,2.5714]},
+  {l:"Gare du Nord, 75010 Paris", kw:"gare du nord eurostar thalys train", ic:"train", c:[48.8809,2.3553]},
+  {l:"Gare de Lyon, 75012 Paris", kw:"gare de lyon tgv train", ic:"train", c:[48.8443,2.3744]},
+  {l:"Gare Montparnasse, 75015 Paris", kw:"gare montparnasse tgv train", ic:"train", c:[48.8412,2.3205]},
+  {l:"Gare de l'Est, 75010 Paris", kw:"gare de l est train", ic:"train", c:[48.8768,2.3592]},
+  {l:"Gare Saint-Lazare, 75008 Paris", kw:"gare saint lazare train", ic:"train", c:[48.8763,2.3253]},
+  {l:"Gare d'Austerlitz, 75013 Paris", kw:"gare austerlitz train", ic:"train", c:[48.842,2.3653]},
+  {l:"Gare de Bercy, 75012 Paris", kw:"gare bercy train", ic:"train", c:[48.8392,2.3822]},
+  {l:"Château de Versailles, 78000 Versailles", kw:"versailles chateau", ic:"star", c:[48.8049,2.1204]},
+  {l:"Palais des Congrès — Porte Maillot, 75017 Paris", kw:"palais des congres porte maillot", ic:"pin", c:[48.8786,2.283]},
+  {l:"Paris Expo — Porte de Versailles, 75015 Paris", kw:"porte de versailles paris expo salon", ic:"pin", c:[48.8323,2.2876]},
+  {l:"Parc des Expositions Villepinte, 93420 Villepinte", kw:"villepinte parc expositions paris nord salon", ic:"pin", c:[48.97,2.515]},
+  {l:"Tour Eiffel, 75007 Paris", kw:"tour eiffel", ic:"pin", c:[48.8584,2.2945]},
+  {l:"Stade de France, 93200 Saint-Denis", kw:"stade de france saint denis", ic:"pin", c:[48.9245,2.3602]},
 ];
+POIS.forEach(function(p){ if(p.c) _geoCache[p.l]=p.c; });
 const PIN_SVG={
   plane:'<path d="M17.8 19.2 16 11l3.5-3.5a2.1 2.1 0 0 0-3-3L13 8 4.8 6.2a.5.5 0 0 0-.5.8l3.9 4.3-2.8 2.8H3.3a.5.5 0 0 0-.4.8l2.4 2.8 2.8 2.4a.5.5 0 0 0 .8-.4v-2.1l2.8-2.8 4.3 3.9a.5.5 0 0 0 .8-.5z"/>',
   train:'<rect x="5" y="3" width="14" height="13" rx="2"/><path d="M5 11h14M9 16l-2 4M15 16l2 4"/><circle cx="8.5" cy="13.5" r="1"/><circle cx="15.5" cy="13.5" r="1"/>',
@@ -2835,6 +2852,7 @@ function svcAddr(id,which,q,kind){
           const label=[name,sub].filter(Boolean).join(", ");
           const key=label.toLowerCase().slice(0,12);if(seen.has(key))return;seen.add(key);
           const ic=p.osm_value==="aerodrome"?"plane":(p.osm_value==="station"||p.osm_key==="railway")?"train":(p.osm_key==="tourism"&&p.osm_value==="hotel")?"pin":(p.osm_key==="tourism"||p.osm_key==="leisure")?"star":"pin";
+          try{ var gc=x.geometry&&x.geometry.coordinates; if(gc) _geoCache[label]=[gc[1],gc[0]]; }catch(_e){}
           rows.push(svcBtn(id,which,label,ic,kind));});
         box.innerHTML=renderLocal+rows.join("")+`<div class="pwr">${LANG==="fr"?"Adresses & lieux · OpenStreetMap / data.gouv.fr":"Addresses & places · OpenStreetMap"}</div>`;
         if(box.innerHTML.trim())box.classList.add("open");else box.classList.remove("open");
@@ -2845,6 +2863,7 @@ function svcPick(id,o,kind){
   kind=kind||"svc";const suf=svcSuffix(kind,id);
   const inp=document.getElementById("addr-"+o.w+"-"+suf);if(inp)inp.value=o.l;
   const s=svcStore(kind).find(x=>x.id===id);if(s)s[o.w]=o.l;
+  if(kind==="svc"){clearTimeout(_dropGeoT[id]);clearTimeout(_pickGeoT[id]);}
   if(kind==="svc"&&o.w==="dropoff"){if(o.lat!=null){setDropCoords(id,o.lat,o.lng);}else{geocodeDrop(id,o.l);}}
   if(kind==="svc"&&o.w==="pickup"){geocodePick(id,o.l);}
   if(kind==="svc"){autoType(id);updateLug(id);}
