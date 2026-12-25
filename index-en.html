@@ -1859,6 +1859,7 @@ const TRANSFER_DEFAULT={
   nightSurcharge:{amount:10, from:23, to:5},
   holiday:{pct:0, amount:0},   // jours fériés : +X % et/ou +X € (réglable dans l'Admin)
   airportLocal:{extra:5, maxKm:25}, // client LOCAL → aéroport : prix local + X € si trajet < N km (sinon prix fixe aéroport)
+  vehLocal:{},   // barème km/minute LOCAL (rayon autour du siège) ; vide = même barème que le reste
   noToll:{kmPct:15, minPct:20},
   bigGroup:{over:7, amount:10},
   tollDest:{"deauville":25,"honfleur":30,"cabourg":25,"caen":30,"rouen":19,"lehavre":25,"etretat":30,"lille":20,"calais":24,"boulogne":23,"touquet":25,"amiens":11,"beauvais":5,"reims":18,"orleans":12,"chartres":8,"dourdan":1.7,"rambouillet":2,"ablis":3.7,"allainville":4,"fontainebleau":4,"nemours":3.3,"montargis":7,"sens":8,"mantes":5,"vernon":7,"evreux":5,"lyon":42,"valence":50,"avignon":65,"aix":70,"marseille":70,"toulon":79,"sttropez":90,"cannes":85,"antibes":90,"nice":91,"monaco":95,"menton":100,"grenoble":67,"chambery":65,"annecy":65,"chamonix":55,"nimes":60,"montpellier":55,"beziers":60,"narbonne":60,"carcassonne":65,"toulouse":41,"perpignan":66,"collioure":70,"albi":50,"lourdes":90,"tarbes":85,"tours":27,"poitiers":41,"niort":45,"larochelle":49,"royan":55,"bordeaux":61,"arcachon":65,"bayonne":65,"hendaye":80,"biarritz":76,"pau":75,"angouleme":45,"limoges":18,"lemans":22,"angers":33,"nantes":44,"rennes":33,"saintmalo":35,"vannes":35,"lorient":40,"quimper":45,"brest":55,"montstmichel":30,"cherbourg":30,"troyes":12,"auxerre":12,"dijon":25,"besancon":36,"nancy":30,"metz":25,"strasbourg":45,"colmar":50,"mulhouse":48,"epinal":35},
@@ -1884,6 +1885,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.tollDest){TRANSFER.tollDest=Object.assign({},TRANSFER.tollDest,p.tollDest);}
     if(Array.isArray(p.tollCustom)){TRANSFER.tollCustom=p.tollCustom.filter(function(c){return c&&c.name&&+c.amount>0;});}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
+    if(p.vehLocal){TRANSFER.vehLocal=JSON.parse(JSON.stringify(p.vehLocal));}
     if(p.floors){Object.keys(p.floors).forEach(function(z){var sv=SERVICES.find(function(x){return x.id===z;});if(sv)sv.price=Object.assign({},sv.price,p.floors[z]);});}
   }catch(e){}
 }
@@ -1980,6 +1982,7 @@ function transferPrice(s,v){
   if((zone==='cdg'||zone==='orly'||zone==='beauvais') && _clientEndLocal(s,zone) && tk>0 && tk<(+AL.maxKm||25)){ zone='local'; apx=(AL.extra!=null?+AL.extra:5)||0; }
   var zsvc=SERVICES.find(function(x){return x.id===zone;});
   var floor=(zsvc&&zsvc.price&&zsvc.price[v.id])||0;
+  if(zone==='local'){ var TL=TRANSFER.vehLocal&&TRANSFER.vehLocal[v.id]; if(TL&&TL.km!=null&&TL.min!=null) T={km:+TL.km,min:+TL.min}; } // barème local
   if(zone==='seaside'){ return Math.round(floor+holidaySurcharge(s.date,floor)+nightSurcharge(s.date)+bigGroupFee(s)+seatFee(s)+tollFor(s)); } // seaside = fixed
   var km=svcEffKm(s);
   if(!(km>0)) return 0;

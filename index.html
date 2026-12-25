@@ -1976,6 +1976,7 @@ const TRANSFER_DEFAULT={
   nightSurcharge:{amount:10, from:23, to:5}, // +10 € pour une prise en charge de nuit (23h→5h)
   holiday:{pct:0, amount:0},   // jours fériés : +X % et/ou +X € (réglable dans l'Admin)
   airportLocal:{extra:5, maxKm:25}, // client LOCAL → aéroport : prix local + X € si trajet < N km (sinon prix fixe aéroport)
+  vehLocal:{},   // barème km/minute LOCAL (rayon autour du siège) ; vide = même barème que le reste
   noToll:{kmPct:15, minPct:20}, // sans péage (autoroute décochée) : itinéraire + long en distance et en temps
   bigGroup:{over:7, amount:10}, // + 10 € au prix final s'il y a plus de 7 passagers
   // Péages réels par destination (aller simple, voiture classe 1) — appliqués si « Péage inclus » est coché
@@ -2003,6 +2004,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.tollDest){TRANSFER.tollDest=Object.assign({},TRANSFER.tollDest,p.tollDest);}
     if(Array.isArray(p.tollCustom)){TRANSFER.tollCustom=p.tollCustom.filter(function(c){return c&&c.name&&+c.amount>0;});}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
+    if(p.vehLocal){TRANSFER.vehLocal=JSON.parse(JSON.stringify(p.vehLocal));}
     if(p.floors){Object.keys(p.floors).forEach(function(z){var sv=SERVICES.find(function(x){return x.id===z;});if(sv)sv.price=Object.assign({},sv.price,p.floors[z]);});}
   }catch(e){}
 }
@@ -2106,6 +2108,7 @@ function transferPrice(s,v){
   if((zone==='cdg'||zone==='orly'||zone==='beauvais') && _clientEndLocal(s,zone) && tk>0 && tk<(+AL.maxKm||25)){ zone='local'; apx=(AL.extra!=null?+AL.extra:5)||0; }
   var zsvc=SERVICES.find(function(x){return x.id===zone;});
   var floor=(zsvc&&zsvc.price&&zsvc.price[v.id])||0;
+  if(zone==='local'){ var TL=TRANSFER.vehLocal&&TRANSFER.vehLocal[v.id]; if(TL&&TL.km!=null&&TL.min!=null) T={km:+TL.km,min:+TL.min}; } // barème local
   if(zone==='seaside'){ return Math.round(floor+holidaySurcharge(s.date,floor)+nightSurcharge(s.date)+bigGroupFee(s)+seatFee(s)+tollFor(s)); } // Bord de mer = prix fixe
   var km=svcEffKm(s);             // distance effective (+ longue si sans péage)
   if(!(km>0)) return 0;            // adresses pas encore géolocalisées → sur devis
