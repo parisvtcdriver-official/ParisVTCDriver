@@ -329,6 +329,8 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
           <label class="fld"><span>Sans péage · temps +%</span><input id="prNoTollMin" type="number" min="0" step="1"></label>
           <label class="fld"><span>Groupe : au-delà de (passagers)</span><input id="prGroupOver" type="number" min="1" step="1"></label>
           <label class="fld"><span>Groupe : supplément (€)</span><input id="prGroupAmt" type="number" min="0" step="1"></label>
+          <label class="fld"><span>Jour férié : majoration (%)</span><input id="prHolPct" type="number" min="0" step="1"></label>
+          <label class="fld"><span>Jour férié : supplément (€)</span><input id="prHolAmt" type="number" min="0" step="1"></label>
         </div>
         <div style="overflow-x:auto">
           <table class="prcT">
@@ -448,6 +450,7 @@ const PRICING_DEFAULT={
   nightSurcharge:{amount:10, from:23, to:5},
   noToll:{kmPct:15, minPct:20},
   bigGroup:{over:7, amount:10},
+  holiday:{pct:0, amount:0},
   tollCustom:[],
   tollDest:{"deauville":25,"honfleur":30,"cabourg":25,"caen":30,"rouen":19,"lehavre":25,"etretat":30,"lille":20,"calais":24,"boulogne":23,"touquet":25,"amiens":11,"beauvais":5,"reims":18,"orleans":12,"chartres":8,"dourdan":1.7,"rambouillet":2,"ablis":3.7,"allainville":4,"fontainebleau":4,"nemours":3.3,"montargis":7,"sens":8,"mantes":5,"vernon":7,"evreux":5,"lyon":42,"valence":50,"avignon":65,"aix":70,"marseille":70,"toulon":79,"sttropez":90,"cannes":85,"antibes":90,"nice":91,"monaco":95,"menton":100,"grenoble":67,"chambery":65,"annecy":65,"chamonix":55,"nimes":60,"montpellier":55,"beziers":60,"narbonne":60,"carcassonne":65,"toulouse":41,"perpignan":66,"collioure":70,"albi":50,"lourdes":90,"tarbes":85,"tours":27,"poitiers":41,"niort":45,"larochelle":49,"royan":55,"bordeaux":61,"arcachon":65,"bayonne":65,"hendaye":80,"biarritz":76,"pau":75,"angouleme":45,"limoges":18,"lemans":22,"angers":33,"nantes":44,"rennes":33,"saintmalo":35,"vannes":35,"lorient":40,"quimper":45,"brest":55,"montstmichel":30,"cherbourg":30,"troyes":12,"auxerre":12,"dijon":25,"besancon":36,"nancy":30,"metz":25,"strasbourg":45,"colmar":50,"mulhouse":48,"epinal":35},
   veh:{ electrique:{km:1.80,min:0.50}, premium:{km:2.40,min:0.60}, van:{km:3.00,min:0.70} },
@@ -465,6 +468,7 @@ function mergePricing(v){var P=JSON.parse(JSON.stringify(PRICING_DEFAULT)); if(v
   if(v.nightSurcharge)P.nightSurcharge=Object.assign({},P.nightSurcharge,v.nightSurcharge);
   if(v.noToll)P.noToll=Object.assign({},P.noToll,v.noToll);
   if(v.bigGroup)P.bigGroup=Object.assign({},P.bigGroup,v.bigGroup);
+  if(v.holiday)P.holiday=Object.assign({},P.holiday,v.holiday);
   if(v.tollDest)P.tollDest=Object.assign({},P.tollDest,v.tollDest);
   if(Array.isArray(v.tollCustom))P.tollCustom=v.tollCustom.slice();
   if(v.veh)Object.keys(v.veh).forEach(function(k){P.veh[k]=Object.assign({},P.veh[k]||{},v.veh[k]);});
@@ -512,6 +516,7 @@ function fillPricingForm(){buildTollGrid();TC_EDIT=JSON.parse(JSON.stringify(PRI
   g('prRush',P.traffic&&P.traffic.rush);
   g('prNoTollKm',P.noToll&&P.noToll.kmPct); g('prNoTollMin',P.noToll&&P.noToll.minPct);
   g('prGroupOver',P.bigGroup&&P.bigGroup.over); g('prGroupAmt',P.bigGroup&&P.bigGroup.amount);
+  g('prHolPct',P.holiday&&P.holiday.pct); g('prHolAmt',P.holiday&&P.holiday.amount);
   Object.keys(PRICING_DEFAULT.tollDest).forEach(function(k){ g('pt_'+k, P.tollDest&&P.tollDest[k]); });
   ['electrique','premium','van'].forEach(function(vk){ g('pr_'+vk+'_km',P.veh[vk]&&P.veh[vk].km); g('pr_'+vk+'_min',P.veh[vk]&&P.veh[vk].min); });
   ['local','paris','orly','versailles','cdg','disney','beauvais','seaside'].forEach(function(z){ ['electrique','premium','van'].forEach(function(vk){ g('pf_'+z+'_'+vk, P.floors[z]&&P.floors[z][vk]); }); });
@@ -526,6 +531,7 @@ async function savePricing(){
     nightSurcharge:{amount:num('prNight',P.nightSurcharge.amount), from:num('prNightFrom',P.nightSurcharge.from), to:num('prNightTo',P.nightSurcharge.to)},
     noToll:{kmPct:num('prNoTollKm',P.noToll.kmPct), minPct:num('prNoTollMin',P.noToll.minPct)},
     bigGroup:{over:num('prGroupOver',P.bigGroup.over), amount:num('prGroupAmt',P.bigGroup.amount)},
+    holiday:{pct:num('prHolPct',(P.holiday||{}).pct||0), amount:num('prHolAmt',(P.holiday||{}).amount||0)},
     tollDest:(function(){var o={};Object.keys(PRICING_DEFAULT.tollDest).forEach(function(k){o[k]=num('pt_'+k,(P.tollDest&&P.tollDest[k]!=null)?P.tollDest[k]:PRICING_DEFAULT.tollDest[k]);});return o;})(),
     tollCustom:TC_EDIT.filter(function(c){return c&&String(c.name||'').trim()&&+c.amount>0;}).map(function(c){return {name:String(c.name).trim(),cp:String(c.cp||'').replace(/\D/g,'').slice(0,5),amount:Math.round(+c.amount*100)/100};}),
     veh:{}, floors:{}

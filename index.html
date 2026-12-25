@@ -1890,6 +1890,7 @@ function svcPrice(s){            // returns the all-inclusive TTC price (0 for c
     let base= st.price[v.id]||0;
     base*=Math.max(2,s.hours||2);  // 2h minimum
     if(s.pax>v.seats) base+= (s.pax-v.seats)*15; // overflow surcharge
+    base+=holidaySurcharge(s.date,base);
     return Math.round((base + seatFee(s)+tollFor(s))*100)/100;
   }
   // Tous les TRANSFERTS → formule km + minute (zone, remise ≥ seuil, minimum garanti)
@@ -1963,6 +1964,7 @@ const TRANSFER_DEFAULT={
   avgMinPerKm:1.8,    // estimation de durée si l'itinéraire ne renvoie pas le temps
   traffic:{rush:1.30, night:1, normal:1}, // coefficient durée selon l'heure choisie (heures de pointe +)
   nightSurcharge:{amount:10, from:23, to:5}, // +10 € pour une prise en charge de nuit (23h→5h)
+  holiday:{pct:0, amount:0},   // jours fériés : +X % et/ou +X € (réglable dans l'Admin)
   noToll:{kmPct:15, minPct:20}, // sans péage (autoroute décochée) : itinéraire + long en distance et en temps
   bigGroup:{over:7, amount:10}, // + 10 € au prix final s'il y a plus de 7 passagers
   // Péages réels par destination (aller simple, voiture classe 1) — appliqués si « Péage inclus » est coché
@@ -1985,6 +1987,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.nightSurcharge){TRANSFER.nightSurcharge=Object.assign({},TRANSFER.nightSurcharge,p.nightSurcharge);}
     if(p.noToll){TRANSFER.noToll=Object.assign({},TRANSFER.noToll,p.noToll);}
     if(p.bigGroup){TRANSFER.bigGroup=Object.assign({},TRANSFER.bigGroup,p.bigGroup);}
+    if(p.holiday){TRANSFER.holiday=Object.assign({},TRANSFER.holiday,p.holiday);}
     if(p.tollDest){TRANSFER.tollDest=Object.assign({},TRANSFER.tollDest,p.tollDest);}
     if(Array.isArray(p.tollCustom)){TRANSFER.tollCustom=p.tollCustom.filter(function(c){return c&&c.name&&+c.amount>0;});}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
@@ -2006,11 +2009,19 @@ function floorZone(s){
   return 'paris'; // Paris intra-muros ET destinations inconnues (plancher Paris intra)
 }
 /* Coefficient de durée selon l'heure choisie (trafic estimé) */
+/* Jours fériés français (calcul automatique, Pâques incluse) */
+function _easter(y){ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return new Date(y,mo-1,da); }
+function isFrHoliday(dateStr){ if(!dateStr) return false; var d=new Date(dateStr); if(isNaN(d)) return false;
+  var y=d.getFullYear(), md=(d.getMonth()+1)+'-'+d.getDate();
+  if(['1-1','5-1','5-8','7-14','8-15','11-1','11-11','12-25'].indexOf(md)>=0) return true;
+  var e=_easter(y), t=new Date(y,d.getMonth(),d.getDate()).getTime();
+  return [1,39,50].some(function(o){ return new Date(e.getFullYear(),e.getMonth(),e.getDate()+o).getTime()===t; }); } // lundi de Pâques, Ascension, lundi de Pentecôte
+function holidaySurcharge(dateStr,base){ var H=TRANSFER.holiday; if(!H||!isFrHoliday(dateStr)) return 0; return (Number(base)||0)*(+H.pct||0)/100 + (+H.amount||0); }
 function trafficMult(dateStr){
   var tr=TRANSFER.traffic||{};
   if(!dateStr) return tr.normal||1;
   var d=new Date(dateStr); if(isNaN(d)) return tr.normal||1;
-  var h=d.getHours(), day=d.getDay(), wd=(day>=1&&day<=5);
+  var h=d.getHours(), day=d.getDay(), wd=(day>=1&&day<=5)&&!isFrHoliday(dateStr); // férié = pas d'heure de pointe
   if(wd && ((h>=7&&h<10)||(h>=16&&h<20))) return tr.rush||1.3;
   if(h>=22||h<6) return tr.night||0.9;
   return tr.normal||1;
@@ -2076,13 +2087,14 @@ function transferPrice(s,v){
   var zone=floorZone(s);
   var zsvc=SERVICES.find(function(x){return x.id===zone;});
   var floor=(zsvc&&zsvc.price&&zsvc.price[v.id])||0;
-  if(zone==='seaside'){ return Math.round(floor+nightSurcharge(s.date)+bigGroupFee(s)+seatFee(s)+tollFor(s)); } // Bord de mer = prix fixe
+  if(zone==='seaside'){ return Math.round(floor+holidaySurcharge(s.date,floor)+nightSurcharge(s.date)+bigGroupFee(s)+seatFee(s)+tollFor(s)); } // Bord de mer = prix fixe
   var km=svcEffKm(s);             // distance effective (+ longue si sans péage)
   if(!(km>0)) return 0;            // adresses pas encore géolocalisées → sur devis
   var min=svcTripMin(s);
   var base=km*T.km + min*T.min;
   var coef=(km>=(TRANSFER.seuilRemiseKm||40))?(TRANSFER.coefRemise||0.8):1;
-  var price=Math.max(floor, base*coef) + nightSurcharge(s.date) + bigGroupFee(s);
+  var core=Math.max(floor, base*coef);
+  var price=core + holidaySurcharge(s.date,core) + nightSurcharge(s.date) + bigGroupFee(s);
   return Math.round(price+seatFee(s)+tollFor(s)); // jamais sous le plancher ; +nuit ; euros entiers
 }
 /* Google Routes API — vrai itinéraire (péage/sans péage) + durée avec trafic selon l'heure (clé restreinte au site) */
