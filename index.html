@@ -2124,9 +2124,13 @@ function geocodeAddr(id,label,which){ label=(label||'').trim(); if(label.length<
   var setFn=(which==='pickup')?setPickCoords:setDropCoords;
   var stillSame=function(){ var s=services.find(function(x){return x.id===id;}); return !!s && String(s[which]||'').trim()===label; };
   if(_geoCache[label]){ setFn(id,_geoCache[label][0],_geoCache[label][1]); return; }
+  try{ var _t=label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[(),]/g,' ').split(/\s+/).filter(function(w){return w.length>1;});
+    var _m=POIS.filter(function(p){ if(!p.c) return false; var hay=(p.kw+' '+p.l).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); return _t.length && _t.every(function(k){return hay.indexOf(k)>=0;}); });
+    var _p=(_m.length===1)?_m[0]:null;   // un seul lieu correspond → on le prend (sinon trop vague : on cherche l'adresse)
+    if(_p){ setFn(id,_p.c[0],_p.c[1]); return; } }catch(_e){}   // « CDG T2A », « orly 4 »… tapé sans cliquer la suggestion
   var tries=[label].concat(_geoSimplify(label));
   (function next(i){ if(i>=tries.length){ if(stillSame()){ var s=services.find(function(x){return x.id===id;}); if(s){ if(which==='pickup'){s.pickLat=null;s.pickLng=null;}else{s.dropLat=null;s.dropLng=null;} s.tripKm=null; s.tripMin=null; s.dispKm=null; s.dispMin=null; autoType(id); recalc(); } } return; }
-    fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(tries[i])+'&limit=1&lang='+(LANG==='fr'?'fr':'en')+'&lat='+SIEGE.lat+'&lon='+SIEGE.lng).then(function(r){return r.json();}).then(function(d){
+    fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(tries[i])+'&limit=1&lang='+(LANG==='fr'?'fr':'en')+'&lat='+SIEGE.lat+'&lon='+SIEGE.lng+'&bbox=-11,35,25,61').then(function(r){return r.json();}).then(function(d){
       var g=d&&d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;
       if(!stillSame()) return;                                   // l'adresse a changé entre-temps → réponse ignorée
       if(g){ _geoCache[label]=[g[1],g[0]]; setFn(id,g[1],g[0]); } else next(i+1);
