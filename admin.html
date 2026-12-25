@@ -320,6 +320,7 @@ select.mini{background:rgba(7,11,20,.7);border:1px solid var(--line-soft);color:
           <label class="fld"><span>Seuil remise (km)</span><input id="prSeuil" type="number" min="0" step="1"></label>
           <label class="fld"><span>Remise (%)</span><input id="prRemise" type="number" min="0" max="100" step="1"></label>
           <label class="fld"><span>Rayon zone locale (km)</span><input id="prRayon" type="number" min="0" step="1"></label>
+          <label class="fld"><span>Local : trajet max (km)</span><input id="prLocalMax" type="number" min="0" step="1"></label>
           <label class="fld"><span>Supplément nuit (€)</span><input id="prNight" type="number" min="0" step="1"></label>
           <label class="fld"><span>Nuit de (h)</span><input id="prNightFrom" type="number" min="0" max="23" step="1"></label>
           <label class="fld"><span>Nuit à (h)</span><input id="prNightTo" type="number" min="0" max="23" step="1"></label>
@@ -454,7 +455,7 @@ let ME=null, PROFILES={}, BOOKINGS=[], PARTS=[], PROMOS=[], REVIEWS=[], RESA_FIL
 const CO_DEFAULT={name:"ParisVTCDriver",form:"SASU",addr:"38 Av. Anc. Combattants Afrique Nord, 93420 Villepinte",siret:"934505702",tva:"FR32934505702",phone:"+33 7 49 19 83 18",site:"www.parisvtcdriver.com",email:"ParisVTCdriver@gmail.com"};
 const BK_DEFAULT={beneficiary:"PARISVTCDRIVER",iban:"FR7616958000014883777337715",bic:"QNTOFRP1XXX"};
 const PRICING_DEFAULT={
-  seuilRemiseKm:40, coefRemise:0.80, rayonLocalKm:5, avgMinPerKm:1.8,
+  seuilRemiseKm:40, coefRemise:0.80, rayonLocalKm:5, localMaxKm:22, avgMinPerKm:1.8,
   traffic:{rush:1.30, night:1, normal:1},
   nightSurcharge:{amount:10, from:23, to:5},
   noToll:{kmPct:15, minPct:20},
@@ -474,7 +475,7 @@ const PRICING_DEFAULT={
 };
 let PRICING=JSON.parse(JSON.stringify(PRICING_DEFAULT));
 function mergePricing(v){var P=JSON.parse(JSON.stringify(PRICING_DEFAULT)); if(v&&typeof v==='object'){
-  ['seuilRemiseKm','coefRemise','rayonLocalKm','avgMinPerKm'].forEach(function(k){if(v[k]!=null)P[k]=+v[k];});
+  ['seuilRemiseKm','coefRemise','rayonLocalKm','localMaxKm','avgMinPerKm'].forEach(function(k){if(v[k]!=null)P[k]=+v[k];});
   if(v.traffic)P.traffic=Object.assign({},P.traffic,v.traffic);
   if(v.nightSurcharge)P.nightSurcharge=Object.assign({},P.nightSurcharge,v.nightSurcharge);
   if(v.noToll)P.noToll=Object.assign({},P.noToll,v.noToll);
@@ -524,7 +525,7 @@ function addTollCustom(){var n=(document.getElementById('tcName').value||'').tri
 function delTollCustom(i){var c=TC_EDIT[i];if(!c)return;if(!confirm('Retirer le péage '+c.name+(c.cp?' ('+c.cp+')':'')+' ?'))return;TC_EDIT.splice(i,1);renderTollCustom();
   var m=document.getElementById('prMsg'); if(m){m.textContent='Péage retiré — pensez à enregistrer';m.style.color='var(--amber)';}}
 function fillPricingForm(){buildTollGrid();TC_EDIT=JSON.parse(JSON.stringify(PRICING.tollCustom||[]));renderTollCustom();var P=PRICING,g=function(id,val){var el=document.getElementById(id);if(el)el.value=(val==null?'':val);};
-  g('prSeuil',P.seuilRemiseKm); g('prRemise',Math.round((1-(P.coefRemise||0.8))*100)); g('prRayon',P.rayonLocalKm); g('prAvg',P.avgMinPerKm);
+  g('prSeuil',P.seuilRemiseKm); g('prRemise',Math.round((1-(P.coefRemise||0.8))*100)); g('prRayon',P.rayonLocalKm); g('prLocalMax',P.localMaxKm); g('prAvg',P.avgMinPerKm);
   g('prNight',P.nightSurcharge&&P.nightSurcharge.amount); g('prNightFrom',P.nightSurcharge&&P.nightSurcharge.from); g('prNightTo',P.nightSurcharge&&P.nightSurcharge.to);
   g('prRush',P.traffic&&P.traffic.rush);
   g('prNoTollKm',P.noToll&&P.noToll.kmPct); g('prNoTollMin',P.noToll&&P.noToll.minPct);
@@ -541,7 +542,7 @@ async function savePricing(){
   var rem=num('prRemise',Math.round((1-(P.coefRemise||0.8))*100));
   var value={
     seuilRemiseKm:num('prSeuil',P.seuilRemiseKm), coefRemise:Math.round((1-rem/100)*100)/100,
-    rayonLocalKm:num('prRayon',P.rayonLocalKm), avgMinPerKm:num('prAvg',P.avgMinPerKm),
+    rayonLocalKm:num('prRayon',P.rayonLocalKm), localMaxKm:num('prLocalMax',P.localMaxKm!=null?P.localMaxKm:22), avgMinPerKm:num('prAvg',P.avgMinPerKm),
     traffic:{rush:num('prRush',P.traffic.rush), night:1, normal:1},
     nightSurcharge:{amount:num('prNight',P.nightSurcharge.amount), from:num('prNightFrom',P.nightSurcharge.from), to:num('prNightTo',P.nightSurcharge.to)},
     noToll:{kmPct:num('prNoTollKm',P.noToll.kmPct), minPct:num('prNoTollMin',P.noToll.minPct)},

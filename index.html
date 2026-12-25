@@ -1977,6 +1977,7 @@ const TRANSFER_DEFAULT={
   holiday:{pct:0, amount:0},   // jours fériés : +X % et/ou +X € (réglable dans l'Admin)
   airportLocal:{extra:5, maxKm:25}, // client LOCAL → aéroport : prix local + X € si trajet < N km (sinon prix fixe aéroport)
   vehLocal:{},   // barème km/minute LOCAL (rayon autour du siège) ; vide = même barème que le reste
+  localMaxKm:22,  // au-delà de N km de trajet, la course n'est plus « locale » (tarif classique)
   noToll:{kmPct:15, minPct:20}, // sans péage (autoroute décochée) : itinéraire + long en distance et en temps
   bigGroup:{over:7, amount:10}, // + 10 € au prix final s'il y a plus de 7 passagers
   // Péages réels par destination (aller simple, voiture classe 1) — appliqués si « Péage inclus » est coché
@@ -1994,6 +1995,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.seuilRemiseKm!=null)TRANSFER.seuilRemiseKm=+p.seuilRemiseKm;
     if(p.coefRemise!=null)TRANSFER.coefRemise=+p.coefRemise;
     if(p.rayonLocalKm!=null)TRANSFER.rayonLocalKm=+p.rayonLocalKm;
+    if(p.localMaxKm!=null)TRANSFER.localMaxKm=+p.localMaxKm;
     if(p.avgMinPerKm!=null)TRANSFER.avgMinPerKm=+p.avgMinPerKm;
     if(p.traffic){TRANSFER.traffic=Object.assign({},TRANSFER.traffic,p.traffic);}
     if(p.nightSurcharge){TRANSFER.nightSurcharge=Object.assign({},TRANSFER.nightSurcharge,p.nightSurcharge);}
@@ -2019,7 +2021,7 @@ function floorZone(s){
   var dz=svcZone(s.dropoff||''), pz=svcZone(s.pickup||'');
   var Z=['cdg','orly','beauvais','disney','versailles'];
   for(var i=0;i<Z.length;i++){ if(dz===Z[i]||pz===Z[i]) return Z[i]; }
-  if(transferZoneLocal(s)) return 'local';
+  if(transferZoneLocal(s) && !(Number(s.tripKm)>(TRANSFER.localMaxKm||22))) return 'local';   // local seulement si trajet ≤ N km
   return 'paris'; // Paris intra-muros ET destinations inconnues (plancher Paris intra)
 }
 /* Coefficient de durée selon l'heure choisie (trafic estimé) */
