@@ -1948,11 +1948,11 @@ function nightSurcharge(dateStr){
 function noTollFactor(s,which){ if(!s||s.routeSrc==='google') return 1; if(!(tollDestFor(s)>0)) return 1; var p=(TRANSFER.noToll&&TRANSFER.noToll[which])||0; return 1+(+p||0)/100; } // secours OSRM : itinéraire sans péage simulé, seulement pour les destinations à péage
 /* Distance / durée AFFICHÉES : autoroute si « Péage inclus » coché, sinon sans péage (le prix, lui, reste sur sans péage) */
 function dispKm(s){ if(s&&s.toll){ if(s.dispKm!=null) return Number(s.dispKm); if(s.routeSrc!=='google') return Number(s.tripKm)||0; } return svcEffKm(s); }
-function dispMin(s){ if(s&&s.toll){ if(s.dispMin!=null) return Math.round(s.dispMin*trafficMult(s.date)); if(s.routeSrc!=='google'){ var b=Number(s.tripMin); if(!(b>=0)) b=(Number(s.tripKm)||0)*(TRANSFER.avgMinPerKm||1.8); return Math.round(b*trafficMult(s.date)); } } return svcTripMin(s); }
+function dispMin(s){ if(s&&s.toll){ if(s.dispMin!=null) return Math.round(s.dispMin); if(s.routeSrc!=='google'){ var b=Number(s.tripMin); if(!(b>=0)) b=(Number(s.tripKm)||0)*(TRANSFER.avgMinPerKm||1.8); return Math.round(b*trafficMult(s.date)); } } return svcTripMin(s); }
 function svcEffKm(s){ var km=Number(s.tripKm); if(!(km>0)) return 0; return km*noTollFactor(s,'kmPct'); }
 function svcTripMin(s){
   var base=Number(s.tripMin); if(!(base>=0)){ var km=Number(s.tripKm); base=(km>0)?km*(TRANSFER.avgMinPerKm||1.8):0; }
-  if(s&&s.routeSrc==='google') return Math.round(base*trafficMult(s.date)); // Google prudent + coeff. heure de pointe (haut de fourchette)
+  if(s&&s.routeSrc==='google') return Math.round(base); // Google (mode prudent) inclut déjà le trafic → pas de coefficient en plus
   return Math.round(base*trafficMult(s.date)*noTollFactor(s,'minPct'));
 }
 function transferPrice(s,v){
