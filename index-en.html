@@ -2672,7 +2672,8 @@ function svcZone(addr){
   if(!x) return null;
   // Airport only if the address actually DESIGNATES the airport (not just the town / postcode)
   var air=/a[ée]roport|airport|terminal/.test(x);
-  if(/\bcdg\b|charles[\s\-]?de[\s\-]?gaulle|cdgval|roissyp[oô]le|cdg express/.test(x) || (air && /roissy|95700/.test(x))) return "cdg";
+  // « Charles de Gaulle » seul ne suffit pas (avenue / rue / place Charles de Gaulle existent partout) : il faut CDG, un mot « aéroport / terminal » ou le nom officiel
+  if(/\bcdg\b|cdgval|cdg express/.test(x) || /(paris|roissy)[\s\-]+charles[\s\-]?de[\s\-]?gaulle/.test(x) || (air && /charles[\s\-]?de[\s\-]?gaulle|roissy|95700/.test(x))) return "cdg";
   if(/\borly\b|\bory\b/.test(x)) return "orly";
   if(/\bbva\b/.test(x) || (air && /beauvais|till[ée]/.test(x))) return "beauvais";
   if(/disneyland|marne-la-vallée|marne la vallee|chessy|77700/.test(x)) return "disney";

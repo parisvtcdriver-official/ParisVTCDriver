@@ -1218,7 +1218,7 @@ async function monthlyStatementPDF(){
   function sdm(d){if(!d)return '—';var s=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);if(d.getFullYear()!==Y)s+='/'+String(d.getFullYear()).slice(-2);return s;}
   // Adresse compacte : lieu nommé (hôtel, gare, aéroport…) + code postal + ville ; sinon juste code postal + ville
   function shortAddr(a){a=String(a==null?'':a).replace(/adresse de prise en charge/ig,'').replace(/^[\s:,\-–—]+/,'').trim();if(!a)return '—';
-    if(/\bcdg\b|charles[\s\-]?de[\s\-]?gaulle/i.test(a)||(/roissy/i.test(a)&&/a[ée]roport/i.test(a)))return 'CDG';
+    if(/\bcdg\b/i.test(a)||/(paris|roissy)[\s\-]+charles[\s\-]?de[\s\-]?gaulle/i.test(a)||(/a[ée]roport|airport|terminal/i.test(a)&&/charles[\s\-]?de[\s\-]?gaulle|roissy/i.test(a)))return 'CDG';
     if(/\borly\b/i.test(a))return 'Orly';
     var pc=a.match(/(\d{5})\s+([A-Za-zÀ-ÿ'’\.\- ]+?)(?:,|$)/);
     var loc=pc?(pc[1]+' '+pc[2].trim().replace(/\s+/g,' ')):'';
