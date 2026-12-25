@@ -1848,6 +1848,7 @@ const TRANSFER_DEFAULT={
   traffic:{rush:1.30, night:1, normal:1},
   nightSurcharge:{amount:10, from:23, to:5},
   holiday:{pct:0, amount:0},   // jours fériés : +X % et/ou +X € (réglable dans l'Admin)
+  airportLocal:{extra:5, maxKm:25}, // client LOCAL → aéroport : prix local + X € si trajet < N km (sinon prix fixe aéroport)
   noToll:{kmPct:15, minPct:20},
   bigGroup:{over:7, amount:10},
   tollDest:{"deauville":25,"honfleur":30,"cabourg":25,"caen":30,"rouen":19,"lehavre":25,"etretat":30,"lille":20,"calais":24,"boulogne":23,"touquet":25,"amiens":11,"beauvais":5,"reims":18,"orleans":12,"chartres":8,"dourdan":1.7,"rambouillet":2,"ablis":3.7,"allainville":4,"fontainebleau":4,"nemours":3.3,"montargis":7,"sens":8,"mantes":5,"vernon":7,"evreux":5,"lyon":42,"valence":50,"avignon":65,"aix":70,"marseille":70,"toulon":79,"sttropez":90,"cannes":85,"antibes":90,"nice":91,"monaco":95,"menton":100,"grenoble":67,"chambery":65,"annecy":65,"chamonix":55,"nimes":60,"montpellier":55,"beziers":60,"narbonne":60,"carcassonne":65,"toulouse":41,"perpignan":66,"collioure":70,"albi":50,"lourdes":90,"tarbes":85,"tours":27,"poitiers":41,"niort":45,"larochelle":49,"royan":55,"bordeaux":61,"arcachon":65,"bayonne":65,"hendaye":80,"biarritz":76,"pau":75,"angouleme":45,"limoges":18,"lemans":22,"angers":33,"nantes":44,"rennes":33,"saintmalo":35,"vannes":35,"lorient":40,"quimper":45,"brest":55,"montstmichel":30,"cherbourg":30,"troyes":12,"auxerre":12,"dijon":25,"besancon":36,"nancy":30,"metz":25,"strasbourg":45,"colmar":50,"mulhouse":48,"epinal":35},
@@ -1869,6 +1870,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.noToll){TRANSFER.noToll=Object.assign({},TRANSFER.noToll,p.noToll);}
     if(p.bigGroup){TRANSFER.bigGroup=Object.assign({},TRANSFER.bigGroup,p.bigGroup);}
     if(p.holiday){TRANSFER.holiday=Object.assign({},TRANSFER.holiday,p.holiday);}
+    if(p.airportLocal){TRANSFER.airportLocal=Object.assign({},TRANSFER.airportLocal,p.airportLocal);}
     if(p.tollDest){TRANSFER.tollDest=Object.assign({},TRANSFER.tollDest,p.tollDest);}
     if(Array.isArray(p.tollCustom)){TRANSFER.tollCustom=p.tollCustom.filter(function(c){return c&&c.name&&+c.amount>0;});}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
@@ -1955,10 +1957,17 @@ function svcTripMin(s){
   if(s&&s.routeSrc==='google') return Math.round(base); // Google (mode prudent) inclut déjà le trafic → pas de coefficient en plus
   return Math.round(base*trafficMult(s.date)*noTollFactor(s,'minPct'));
 }
+/* L'adresse CLIENT (celle qui n'est pas l'aéroport) est-elle dans le rayon local du siège ? */
+function _clientEndLocal(s,zone){ var R=(TRANSFER.rayonLocalKm||5); var dropIsAp=(svcZone(s.dropoff||'')===zone);
+  var la=dropIsAp?s.pickLat:s.dropLat, lo=dropIsAp?s.pickLng:s.dropLng; if(la==null) return false;
+  return _hav(SIEGE.lat,SIEGE.lng,la,lo)<=R; }
 function transferPrice(s,v){
   var T=TRANSFER.veh&&v&&TRANSFER.veh[v.id];
   if(!T) return 0;
-  var zone=floorZone(s);
+  var zone=floorZone(s), apx=0;
+  /* Client local (rayon autour du siège) ↔ aéroport sur un trajet court : prix local + supplément, pas le prix fixe aéroport */
+  var AL=TRANSFER.airportLocal||{}; var tk=Number(s.tripKm);
+  if((zone==='cdg'||zone==='orly'||zone==='beauvais') && _clientEndLocal(s,zone) && tk>0 && tk<(+AL.maxKm||25)){ zone='local'; apx=(AL.extra!=null?+AL.extra:5)||0; }
   var zsvc=SERVICES.find(function(x){return x.id===zone;});
   var floor=(zsvc&&zsvc.price&&zsvc.price[v.id])||0;
   if(zone==='seaside'){ return Math.round(floor+holidaySurcharge(s.date,floor)+nightSurcharge(s.date)+bigGroupFee(s)+seatFee(s)+tollFor(s)); } // seaside = fixed
@@ -1967,7 +1976,7 @@ function transferPrice(s,v){
   var min=svcTripMin(s);
   var base=km*T.km + min*T.min;
   var coef=(km>=(TRANSFER.seuilRemiseKm||40))?(TRANSFER.coefRemise||0.8):1;
-  var core=Math.max(floor, base*coef);
+  var core=Math.max(floor, base*coef)+apx;
   var price=core + holidaySurcharge(s.date,core) + nightSurcharge(s.date) + bigGroupFee(s);
   return Math.round(price+seatFee(s)+tollFor(s)); // never below floor; + night; whole euros
 }

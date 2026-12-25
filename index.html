@@ -1965,6 +1965,7 @@ const TRANSFER_DEFAULT={
   traffic:{rush:1.30, night:1, normal:1}, // coefficient durée selon l'heure choisie (heures de pointe +)
   nightSurcharge:{amount:10, from:23, to:5}, // +10 € pour une prise en charge de nuit (23h→5h)
   holiday:{pct:0, amount:0},   // jours fériés : +X % et/ou +X € (réglable dans l'Admin)
+  airportLocal:{extra:5, maxKm:25}, // client LOCAL → aéroport : prix local + X € si trajet < N km (sinon prix fixe aéroport)
   noToll:{kmPct:15, minPct:20}, // sans péage (autoroute décochée) : itinéraire + long en distance et en temps
   bigGroup:{over:7, amount:10}, // + 10 € au prix final s'il y a plus de 7 passagers
   // Péages réels par destination (aller simple, voiture classe 1) — appliqués si « Péage inclus » est coché
@@ -1988,6 +1989,7 @@ function applyPricing(p){ if(!p||typeof p!=='object')return;
     if(p.noToll){TRANSFER.noToll=Object.assign({},TRANSFER.noToll,p.noToll);}
     if(p.bigGroup){TRANSFER.bigGroup=Object.assign({},TRANSFER.bigGroup,p.bigGroup);}
     if(p.holiday){TRANSFER.holiday=Object.assign({},TRANSFER.holiday,p.holiday);}
+    if(p.airportLocal){TRANSFER.airportLocal=Object.assign({},TRANSFER.airportLocal,p.airportLocal);}
     if(p.tollDest){TRANSFER.tollDest=Object.assign({},TRANSFER.tollDest,p.tollDest);}
     if(Array.isArray(p.tollCustom)){TRANSFER.tollCustom=p.tollCustom.filter(function(c){return c&&c.name&&+c.amount>0;});}
     if(p.veh){Object.keys(p.veh).forEach(function(k){TRANSFER.veh[k]=Object.assign({},TRANSFER.veh[k]||{},p.veh[k]);});}
@@ -2081,10 +2083,17 @@ function svcTripMin(s){
   if(s&&s.routeSrc==='google') return Math.round(base); // Google (mode prudent) inclut déjà le trafic → pas de coefficient en plus
   return Math.round(base*trafficMult(s.date)*noTollFactor(s,'minPct'));
 }
+/* L'adresse CLIENT (celle qui n'est pas l'aéroport) est-elle dans le rayon local du siège ? */
+function _clientEndLocal(s,zone){ var R=(TRANSFER.rayonLocalKm||5); var dropIsAp=(svcZone(s.dropoff||'')===zone);
+  var la=dropIsAp?s.pickLat:s.dropLat, lo=dropIsAp?s.pickLng:s.dropLng; if(la==null) return false;
+  return _hav(SIEGE.lat,SIEGE.lng,la,lo)<=R; }
 function transferPrice(s,v){
   var T=TRANSFER.veh&&v&&TRANSFER.veh[v.id];
   if(!T) return 0;                 // véhicule sans tarif transfert → sur devis
-  var zone=floorZone(s);
+  var zone=floorZone(s), apx=0;
+  /* Client local (rayon autour du siège) ↔ aéroport sur un trajet court : prix local + supplément, pas le prix fixe aéroport */
+  var AL=TRANSFER.airportLocal||{}; var tk=Number(s.tripKm);
+  if((zone==='cdg'||zone==='orly'||zone==='beauvais') && _clientEndLocal(s,zone) && tk>0 && tk<(+AL.maxKm||25)){ zone='local'; apx=(AL.extra!=null?+AL.extra:5)||0; }
   var zsvc=SERVICES.find(function(x){return x.id===zone;});
   var floor=(zsvc&&zsvc.price&&zsvc.price[v.id])||0;
   if(zone==='seaside'){ return Math.round(floor+holidaySurcharge(s.date,floor)+nightSurcharge(s.date)+bigGroupFee(s)+seatFee(s)+tollFor(s)); } // Bord de mer = prix fixe
@@ -2093,7 +2102,7 @@ function transferPrice(s,v){
   var min=svcTripMin(s);
   var base=km*T.km + min*T.min;
   var coef=(km>=(TRANSFER.seuilRemiseKm||40))?(TRANSFER.coefRemise||0.8):1;
-  var core=Math.max(floor, base*coef);
+  var core=Math.max(floor, base*coef)+apx;
   var price=core + holidaySurcharge(s.date,core) + nightSurcharge(s.date) + bigGroupFee(s);
   return Math.round(price+seatFee(s)+tollFor(s)); // jamais sous le plancher ; +nuit ; euros entiers
 }
