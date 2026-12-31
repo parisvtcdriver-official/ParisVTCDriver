@@ -915,8 +915,8 @@ const store={
   set(k,v){try{localStorage.setItem('pvtcdr_'+k,JSON.stringify(v));}catch(e){toast('⚠️ Stockage indisponible');}}
 };
 const DEF_SET={
-  oName:'ParisVTCDriver',oManager:'Philippe',oAddress:'',oSiret:'934505702',oEvtc:'',oVat:'oui',oVatNo:'',oDial:'FR',oPhone:'749198318',
-  oEmail:'contact@parisvtcdriver.com',oWeb:'www.parisvtcdriver.com',
+  oName:'',oManager:'',oAddress:'',oSiret:'',oEvtc:'',oVat:'oui',oVatNo:'',oDial:'FR',oPhone:'',
+  oEmail:'',oWeb:'',
   payTerms:'Paiement en compte sur facture, à réception (30 jours maximum).',iban:'',
   payTermsEn:'Payment on account upon receipt of invoice (30 days maximum).',
   legalEn:'Late payment penalties: 3 times the French legal interest rate (art. L441-10 French Commercial Code) and a fixed recovery fee of EUR 40 (business customers). No discount for early payment.',
@@ -1224,7 +1224,7 @@ function buildClientMsg(r){
            'Your driver will be waiting for you at the pickup address at the scheduled time.');
     if(drv||dph||r.dCar){L.push('Your driver’s details:','');if(drv)L.push('• Name: '+drv);if(dph)L.push('• Phone: '+dph);if(r.dCar)L.push('• Vehicle: '+r.dCar+(r.dPlate?' ('+r.dPlate+')':''));L.push('');}
     if(r.arrival&&!isDep(r))L.push('Your driver will monitor your '+(r.arrival==='train'?'train':'flight')+' and be ready for your arrival.');
-    L.push('Thank you for choosing '+(SET.oName||'ParisVTCDriver')+'. We wish you a pleasant journey!');
+    L.push(SET.oName?'Thank you for choosing '+SET.oName+'. We wish you a pleasant journey!':'Thank you for your trust. We wish you a pleasant journey!');
     L.push('Best regards,');
   }else{
     const what=r.service==='mad'?'mise à disposition avec chauffeur'+(r.hours?' ('+r.hours+' h)':''):'transfert privé';
@@ -1240,7 +1240,7 @@ function buildClientMsg(r){
            'Votre chauffeur vous attendra à l’adresse de prise en charge à l’heure prévue.');
     if(drv||dph||r.dCar){L.push('Les coordonnées de votre chauffeur :','');if(drv)L.push('• Nom : '+drv);if(dph)L.push('• Téléphone : '+dph);if(r.dCar)L.push('• Véhicule : '+r.dCar+(r.dPlate?' ('+r.dPlate+')':''));L.push('');}
     if(r.arrival&&!isDep(r))L.push('Votre chauffeur suivra votre '+(r.arrival==='train'?'train':'vol')+' et sera prêt pour votre arrivée.');
-    L.push('Merci d’avoir choisi '+(SET.oName||'ParisVTCDriver')+'. Nous vous souhaitons un agréable trajet !');
+    L.push(SET.oName?'Merci d’avoir choisi '+SET.oName+'. Nous vous souhaitons un agréable trajet !':'Merci pour votre confiance. Nous vous souhaitons un agréable trajet !');
     L.push('Bien cordialement,');
   }
   return L.concat(sign).join('\n');
