@@ -1,7 +1,7 @@
 {
   "name": "PVTCD RELAIS",
   "short_name": "PVTCD Relais",
-  "description": "Revente de courses VTC, bons de commande et factures - Paris VTC Driver",
+  "description": "Revente de courses VTC, bons de commande et factures - PVTCD Apps",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
