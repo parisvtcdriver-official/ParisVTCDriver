@@ -1,5 +1,5 @@
 /* =====================================================================
-   ParisVTCDriver — Accès réservé aux applications
+   PVTCD Apps — Accès réservé aux applications
    À inclure en tout premier dans le <head> de chaque appli :
    <script src="../access-gate.js" data-app="kifkif"></script>
    La personne saisit son téléphone + un code généré depuis l'espace admin.
@@ -122,7 +122,7 @@
       '<input id="g-code" class="g-code" placeholder="Ex : RLY-AB12CD" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="14">' +
       '<button type="submit" id="g-btn">Accéder</button>' +
       '<p class="g-help">Pas de code ? <a href="https://wa.me/' + WA + "?text=" + encodeURIComponent("Bonjour, je souhaite un code d'accès pour " + APPNAME + ".") + '">Demandez-le sur WhatsApp</a></p>' +
-      '<div class="g-brand">ParisVTCDriver</div>' +
+      '<div class="g-brand">PVTCD Apps</div>' +
       "</form>";
     attachGate(g);
     if (msg) setErr(msg);
