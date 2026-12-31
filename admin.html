@@ -1148,6 +1148,7 @@ function renderDocs(){
       ?`<button class="btn-mini" onclick="unarchiveBooking('${b.id}')">Désarchiver</button>`
       :`<button class="btn-mini" onclick="archiveBooking('${b.id}')" title="Archiver (masqué des listes, points et compteur du client conservés)">Archiver</button>`;
     let act=`${!b.user_id?`<button class="btn-mini" style="border-color:rgba(96,165,250,.45);color:#60a5fa" onclick="linkBookingToClient('${b.id}')" title="Associer cette demande au compte client (apparaîtra dans son espace)">🔗 Lier au compte</button> `:`<button class="btn-mini" style="border-color:rgba(96,165,250,.45);color:#60a5fa" onclick="unlinkBooking('${b.id}')" title="Détacher cette réservation du compte client (redeviendra « sans compte » avec le nom saisi)">🔗 Délier du compte</button> `}<button class="btn-mini" onclick="editClient('${b.id}')" title="Corriger le prénom, le nom et l'e-mail du client">👤 Client</button> <button class="btn-mini" onclick="docPDF('${b.id}')">PDF</button> <button class="btn-mini" onclick="missionNote('${b.id}')" title="Télécharger la note de course">Note</button> ${archBtn} <button class="btn-mini" style="border-color:rgba(248,113,113,.4);color:var(--red)" onclick="deleteBooking('${b.id}')" title="Supprimer définitivement (réduit le compteur de courses)">✕</button>`;
+    if(b.type!=='devis' && b.type!=='avoir' && b.status!=='avoir') act=`<button class="btn-mini" onclick="editDevis('${b.id}')" title="Modifier la date, l'heure, les adresses, les détails et les notes (le prix ne change pas)">✏️ Modifier</button> `+act;
     if(b.type==='devis') act=`<button class="btn-mini" onclick="proposePrice('${b.id}')">Prix</button> <button class="btn-mini" onclick="editDevis('${b.id}')" title="Corriger les informations du devis (adresses, date, détails, notes) avant de le valider">Modifier</button> <button class="btn-mini" onclick="applyDiscount('${b.id}')" title="Appliquer une remise en % sur ce devis">Remise</button> <button class="btn-mini" onclick="setToll('${b.id}')" title="Ajuster le péage inclus de chaque service">Péage</button> <button class="btn-mini" onclick="setDeposit('${b.id}')" title="Définir un acompte à régler en ligne (le solde sera payé en espèces à bord)">Acompte</button> <button class="btn-mini gold" onclick="acceptDevis('${b.id}')">Accepter</button> `+act;
     else if(b.type==='facture'&&b.pay_status!=='paid'){
       const _dep=Number(b.details&&b.details.deposit)||0;
@@ -1594,7 +1595,9 @@ function editDevis(id){
   var d=b.details||{}, lines=Array.isArray(d.lines)?d.lines:[];
   var IN='width:100%;background:rgba(7,11,20,.7);border:1px solid var(--line-soft);border-radius:9px;color:var(--txt);padding:9px 10px;font-family:inherit;font-size:14px;margin-top:4px';
   var LB='font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);display:block;margin-top:11px';
+  var lockVeh=(b.type!=='devis');   // réservation confirmée : véhicule fixe
   var rows=lines.map(function(l,i){
+    var dseg=String(l.detail||'').split('·'), veh=(dseg[0]||'').trim(), rest=dseg.slice(1).map(function(x){return x.trim();}).join(' · ');
     var parts=String(l.route||'').split('→');
     var dep=(parts[0]||'').trim(), dest=(parts.slice(1).join('→')||'').trim();
     return '<div style="border:1px solid var(--line-soft);border-radius:12px;padding:14px;margin-bottom:12px">'
@@ -1603,8 +1606,12 @@ function editDevis(id){
       +'<div><label style="'+LB+'">Départ</label><input id="ed_dep_'+i+'" style="'+IN+'" value="'+_edEsc(dep)+'"></div>'
       +'<div><label style="'+LB+'">Destination</label><input id="ed_dest_'+i+'" style="'+IN+'" value="'+_edEsc(dest)+'"></div></div>'
       +'<label style="'+LB+'">Date et heure</label><input id="ed_dt_'+i+'" type="datetime-local" style="'+IN+'" value="'+_dtToLocal(l.dt)+'">'
-      +'<label style="'+LB+'">Détail — catégorie véhicule, passagers, valises, sièges enfants…</label>'
-      +'<textarea id="ed_det_'+i+'" rows="2" style="'+IN+';resize:vertical">'+_edEsc(l.detail||'')+'</textarea></div>';
+      +(lockVeh
+        ? '<label style="'+LB+'">Véhicule (fixe)</label><div style="'+IN+';opacity:.7">'+_edEsc(veh||'—')+'</div>'
+          +'<label style="'+LB+'">Détail — passagers, valises, sièges enfants…</label>'
+          +'<textarea id="ed_det_'+i+'" rows="2" style="'+IN+';resize:vertical">'+_edEsc(rest)+'</textarea></div>'
+        : '<label style="'+LB+'">Détail — catégorie véhicule, passagers, valises, sièges enfants…</label>'
+          +'<textarea id="ed_det_'+i+'" rows="2" style="'+IN+';resize:vertical">'+_edEsc(l.detail||'')+'</textarea></div>');
   }).join('');
   if(!rows) rows='<div class="sub2" style="margin:10px 0">Ce devis n\'a pas de lignes de service détaillées.</div>';
   var notes='<div style="border:1px solid var(--line-soft);border-radius:12px;padding:14px;margin-bottom:6px">'
@@ -1612,8 +1619,8 @@ function editDevis(id){
     +'<label style="'+LB+'">N° de vol / train</label><input id="ed_nf" style="'+IN+'" value="'+_edEsc(d.note_flight||'')+'">'
     +'<label style="'+LB+'">Nom sur la tablette (pancarte)</label><input id="ed_nl" style="'+IN+'" value="'+_edEsc(d.note_lug||'')+'">'
     +'<label style="'+LB+'">Demande spéciale</label><textarea id="ed_ns" rows="2" style="'+IN+';resize:vertical">'+_edEsc(d.note_special||'')+'</textarea></div>';
-  openEditModal('<h2 style="font-size:17px;margin-bottom:4px">Modifier le devis '+_edEsc(b.reference||'')+'</h2>'
-    +'<div class="sub2" style="margin-bottom:14px">Corrigez les informations avant de valider. Les montants ne changent pas ici (utilisez « Prix » ou « Remise »).</div>'
+  openEditModal('<h2 style="font-size:17px;margin-bottom:4px">Modifier '+(b.type==='devis'?'le devis ':'la réservation ')+_edEsc(b.reference||'')+'</h2>'
+    +'<div class="sub2" style="margin-bottom:14px">'+(lockVeh?'Réservation confirmée : vous pouvez corriger la date, l\'heure, les adresses, les détails et les notes. Le prix et le véhicule ne changent pas.':'Corrigez les informations avant de valider. Les montants ne changent pas ici (utilisez « Prix » ou « Remise »).')+'</div>'
     +rows+notes
     +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">'
     +'<button class="btn-mini" onclick="closeEditModal()">Annuler</button>'
@@ -1628,7 +1635,7 @@ async function saveDevisEdit(id){
     var dest=((document.getElementById('ed_dest_'+i)||{}).value||'').trim();
     l.route=dest?(dep+' → '+dest):dep;
     var dtf=_localToDt((document.getElementById('ed_dt_'+i)||{}).value||''); if(dtf)l.dt=dtf;
-    var det=document.getElementById('ed_det_'+i); if(det)l.detail=det.value;
+    var det=document.getElementById('ed_det_'+i); if(det){ if(b.type!=='devis'){ var v0=(String(l.detail||'').split('·')[0]||'').trim(); var rs=det.value.trim(); l.detail=v0?(rs?(v0+' · '+rs):v0):rs; } else l.detail=det.value; }
   });
   d.lines=lines;
   d.note_flight=((document.getElementById('ed_nf')||{}).value||'').trim();
@@ -1642,7 +1649,7 @@ async function saveDevisEdit(id){
   }
   var r=await sb.from('bookings').update(upd).eq('id',id);
   if(r.error){toast('Erreur : '+r.error.message);return;}
-  closeEditModal(); toast('Devis modifié ✓'); refresh();
+  closeEditModal(); toast((b.type==='devis'?'Devis':'Réservation')+' modifié(e) ✓'); refresh();
 }
 function editClient(id){
   var b=BOOKINGS.find(function(x){return x.id===id;}); if(!b)return;
