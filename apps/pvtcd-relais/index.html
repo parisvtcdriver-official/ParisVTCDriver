@@ -930,8 +930,11 @@ let SET=Object.assign({},DEF_SET,store.get('set',{}));
 let RIDES=store.get('rides',[]);
 let DRIVERS=store.get('drivers',[]);
 const saveRides=()=>store.set('rides',RIDES), saveDrivers=()=>store.set('drivers',DRIVERS);
-const VEHICLES=['Berline','Berline Premium (type Classe E)','Électrique Premium (Tesla / équivalent)','Van (type Classe V)','Éco Green Hybride','Berline Luxe (type Classe S)'];
-const VSHORT=['Berline','Premium','Électrique','Van','Éco Hybride','Luxe'];
+const VEHICLES=['Électrique (Tesla ou équivalent)','Premium (Classe E ou plus)','Premium E (EQE ou plus)','Van (Classe V)','Van E (EQV)','Luxe (Classe S)'];
+const VSHORT=['Électrique','Premium','Premium E','Van','Van E','Luxe'];
+/* anciennes catégories → nouvelles (courses déjà enregistrées) */
+const VEH_OLD={'Électrique Premium (Tesla / équivalent)':'Électrique (Tesla ou équivalent)','Berline Premium (type Classe E)':'Premium (Classe E ou plus)','Van (type Classe V)':'Van (Classe V)','Berline Luxe (type Classe S)':'Luxe (Classe S)'};
+(function(){let ch=false;RIDES.forEach(r=>{if(VEH_OLD[r.vehType]){r.vehType=VEH_OLD[r.vehType];ch=true;}});if(ch)saveRides();})();
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1195,8 +1198,8 @@ function openText(r){WA_TO='';$('#txtTitle').textContent='📣 Texte pour les gr
 // Anglais si le numéro du client n'est pas français, sinon français.
 const FR_DIALS=['FR','GP','MQ','GF','RE','YT','PM','NC','PF','WF','MC'];
 function clientLang(r){const ph=String(r.cPhone||'').trim();if(ph.startsWith('+'))return ph.replace(/\s/g,'').startsWith('+33')?'fr':'en';return FR_DIALS.includes(r.cDial||'FR')?'fr':'en';}
-const VEH_EN={'Berline':'Sedan','Berline Premium (type Classe E)':'Premium Mercedes E-Class','Électrique Premium (Tesla / équivalent)':'Premium electric (Tesla or similar)','Van (type Classe V)':'Mercedes V-Class van','Éco Green Hybride':'Eco hybrid sedan','Berline Luxe (type Classe S)':'Luxury Mercedes S-Class'};
-const VEH_FR={'Berline Premium (type Classe E)':'Mercedes Classe E Premium','Van (type Classe V)':'Van Mercedes Classe V','Berline Luxe (type Classe S)':'Mercedes Classe S Luxe','Électrique Premium (Tesla / équivalent)':'Électrique Premium (Tesla ou équivalent)'};
+const VEH_EN={'Électrique (Tesla ou équivalent)':'Electric (Tesla or similar)','Premium (Classe E ou plus)':'Premium (Mercedes E-Class or higher)','Premium E (EQE ou plus)':'Premium electric (Mercedes EQE or higher)','Van (Classe V)':'Van (Mercedes V-Class)','Van E (EQV)':'Electric van (Mercedes EQV)','Luxe (Classe S)':'Luxury (Mercedes S-Class)','Berline':'Sedan','Éco Green Hybride':'Eco hybrid sedan'};
+const VEH_FR={'Premium (Classe E ou plus)':'Premium (Mercedes Classe E ou plus)','Premium E (EQE ou plus)':'Premium électrique (Mercedes EQE ou plus)','Van (Classe V)':'Van Mercedes Classe V','Van E (EQV)':'Van électrique Mercedes EQV','Luxe (Classe S)':'Luxe (Mercedes Classe S)'};
 function dateEN(iso){if(!iso)return '';const[y,m,d]=iso.split('-').map(Number);const dt=new Date(y,m-1,d);return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dt.getDay()]+', '+['January','February','March','April','May','June','July','August','September','October','November','December'][m-1]+' '+d+', '+y;}
 function timeEN(t){if(!t)return '';let[h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap;}
 function buildClientMsg(r){
