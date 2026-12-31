@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#070a12",
   "theme_color": "#070a12",
-  "description": "Gestion des locations de véhicules — PARISVTCDriver",
+  "description": "Gestion des locations de véhicules — PVTCD Apps",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
