@@ -1,7 +1,7 @@
 {
   "name": "PVTCD SIGN",
   "short_name": "PVTCD Sign",
-  "description": "Pancarte d'accueil numérique et liste des accueils clients — Paris VTC Driver",
+  "description": "Pancarte d'accueil numérique et liste des accueils clients — PVTCD Apps",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
