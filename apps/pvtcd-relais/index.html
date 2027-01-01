@@ -306,6 +306,8 @@ input[name=flight],input[name=dPlate],input[name=cVatNo],input[name=dVatNo],inpu
       <div class="full vatOnly hide"><label class="l">N° TVA intracommunautaire</label><input name="dVatNo" placeholder="FR XX 123456789" autocapitalize="characters"></div>
       <div><label class="l">Véhicule</label><input name="dCar" placeholder="Classe V noir"></div>
       <div><label class="l">Immatriculation</label><input name="dPlate" placeholder="AB-123-CD" autocapitalize="characters"></div>
+      <div class="full"><label class="l">IBAN de sa société (virement, sur ses factures)</label><input name="dIban" placeholder="FR76 3000 6000 0112 3456 7890 189" autocapitalize="characters" autocomplete="off"></div>
+      <div class="full"><label class="l">BIC</label><input name="dBic" placeholder="Ex : AGRIFRPP" autocapitalize="characters" autocomplete="off"></div>
       <div class="full"><label class="l">Téléphone du chauffeur</label>
         <div class="phone"><select name="dDial" class="dial"></select><input name="dPhone" type="tel" inputmode="tel"></div></div>
       <label class="check full"><input type="checkbox" id="saveDrv" checked> Garder ce chauffeur dans mon carnet</label>
@@ -1035,9 +1037,12 @@ let draftT;
 function changed(){updSum();summaries();clearTimeout(draftT);draftT=setTimeout(()=>store.set('draft',readForm()),400);}
 $('#f').addEventListener('input',e=>{if(e.target.classList.contains('err'))e.target.classList.remove('err');changed();});
 $('#f').addEventListener('change',changed);
-const FIELDS=['id','service','from','to','date','time','hours','arrival','dir','flight','vehType','pax','bags','notes','cCiv','cFirst','cLast','cDial','cPhone','cEmail','cType','cCompany','cSiret','cVatNo','cAddress','bkRef','price','vat','status','payMode','noFa','invNo','invDate','invMode','invLang','dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone'];
+const FIELDS=['id','service','from','to','date','time','hours','arrival','dir','flight','vehType','pax','bags','notes','cCiv','cFirst','cLast','cDial','cPhone','cEmail','cType','cCompany','cSiret','cVatNo','cAddress','bkRef','price','vat','status','payMode','noFa','invNo','invDate','invMode','invLang','dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone','dIban','dBic'];
 function readForm(){const r={};FIELDS.forEach(k=>r[k]=String(F[k].value||'').trim());
-  ['flight','dVatNo','dPlate','cVatNo'].forEach(k=>r[k]=r[k].toUpperCase());return r;}
+  ['flight','dVatNo','dPlate','cVatNo','dBic'].forEach(k=>r[k]=r[k].toUpperCase());
+  r.dIban=fmtIban(r.dIban);return r;}
+function fmtIban(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(.{4})(?=.)/g,'$1 ');}
+function ibanOk(v){const x=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(x.length<15||x.length>34)return false;const r=(x.slice(4)+x.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55);let m=0;for(const ch of r)m=(m*10+(+ch))%97;return m===1;}
 function writeForm(r){FIELDS.forEach(k=>{if(F[k])F[k].value=r[k]??'';});
   if(!F.cDial.value)F.cDial.value='FR'; if(!F.dDial.value)F.dDial.value='FR'; if(!F.invMode.value)F.invMode.value='d2o';
   setSeg('#segSrv',F.service,r.service||'transfert');setSeg('#segArr',F.arrival,r.arrival||'');setSeg('#segDir',F.dir,r.dir==='dep'?'dep':'arr');setSeg('#segTva',F.vat,r.vat||'10');
@@ -1085,7 +1090,7 @@ function calc(r){
 function emitterIsVat(r){return r.invMode==='o2c'? SET.oVat==='oui' : r.dVat!=='non';}
 
 /* Chauffeurs */
-const DKEYS=['dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone'];
+const DKEYS=['dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone','dIban','dBic'];
 function upsertDriver(r){
   const d={};DKEYS.forEach(k=>d[k]=r[k]);
   let ex=DRIVERS.find(x=>(x.dSiret&&x.dSiret===d.dSiret)||((x.dFirst+x.dLast)&&(x.dFirst+x.dLast).toLowerCase()===(d.dFirst+d.dLast).toLowerCase()));
@@ -1399,6 +1404,8 @@ function makeInvoice(r){
   notes.push(t.prest+dateInv(r.date,lang)+'.');
   notes.push(payMode(r)==='bord'?(lang==='en'?'Paid on board, directly to the driver.':'Réglé à bord du véhicule, directement au chauffeur.'):(lang==='en'?(SET.payTermsEn||'Payment on account upon receipt of invoice.'):(SET.payTerms||'Paiement en compte sur facture.')));
   if(mode==='o2c'&&SET.iban)notes.push('IBAN : '+SET.iban);
+  if(mode!=='o2c'&&payMode(r)!=='bord'&&r.dIban){notes.push((lang==='en'?'Bank transfer to ':'Virement à : ')+(r.dCompany||(r.dFirst+' '+r.dLast).trim())+' · IBAN : '+fmtIban(r.dIban)+(r.dBic?' · BIC : '+r.dBic:''));
+    if(!ibanOk(r.dIban))toast('⚠️ IBAN du chauffeur à vérifier (clé incorrecte)');}
   const lg=lang==='en'?SET.legalEn:SET.legal;if(lg)notes.push(lg);
   box(doc,15,y,180,t.cond,notes.map(x=>['',x]));
   footer(doc,(mode==='o2c'?SET.oName+' · SIRET '+SET.oSiret:(r.dCompany||r.dFirst+' '+r.dLast)+(r.dSiret?' · SIRET '+r.dSiret:''))+' · '+t.invno+r.invNo);
