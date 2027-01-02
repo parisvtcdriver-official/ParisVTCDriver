@@ -110,9 +110,9 @@ body.formMode .abar{display:flex}
 .abar button span{font-size:19px;line-height:1}
 .abar button.main{background:linear-gradient(180deg,#2c97ff,#0f6fe0);border:0;color:#fff;flex:1.25;box-shadow:var(--glow)}
 
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.stat b{display:block;font-size:20px}
+.stat b{display:block;font-size:18px;white-space:nowrap}
 .stat span{font-size:11.5px;color:var(--mut);font-weight:600}
 .search{position:relative;margin-bottom:10px}
 .search input{padding-left:40px}
@@ -141,6 +141,9 @@ body.formMode .abar{display:flex}
 .ride .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ride .when{font-weight:800;font-size:15.5px}
 .ride .price{color:var(--acc2);font-weight:900;font-size:19px;white-space:nowrap}
+.ride .mine{font-size:12px;color:var(--mut);text-align:right;line-height:1.1}.ride .mine b{color:var(--txt);font-weight:700}
+.gain{margin:8px 0 2px;padding:8px 10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mut)}
+.gain b{font-size:14px;font-weight:800}.gain.pos{background:rgba(63,209,139,.12)}.gain.pos b{color:var(--ok)}.gain.neg{background:rgba(255,92,108,.12)}.gain.neg b{color:var(--bad)}
 .ride .route{font-size:14.5px;margin:10px 0 8px;line-height:1.35;display:grid;grid-template-columns:16px 1fr;gap:4px 8px}
 .ride .route .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;border:2px solid var(--acc)}
 .ride .route .dot.b{background:var(--red);border-color:var(--red)}
@@ -269,7 +272,9 @@ input[name=flight],input[name=dPlate],input[name=cVatNo],input[name=dVatNo],inpu
   <details class="sec" id="sec3" open>
     <summary><span class="num">3</span><span class="stitle"><b>Prix &amp; facture</b><span data-s="3">Montant, TVA, n° de facture</span></span><span class="chev">▼</span></summary>
     <div class="secbody"><div class="grid">
-      <div class="full"><label class="l">Prix de la course (TTC) <i>*</i></label><div class="euro"><input name="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div></div>
+      <div class="full"><label class="l">Prix que je touche (TTC) 🔒 <span style="font-weight:400;opacity:.75">· visible par moi seul</span></label><div class="euro"><input name="myPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Facultatif"></div></div>
+      <div class="full"><label class="l">Prix de revente au chauffeur (TTC) <i>*</i></label><div class="euro"><input name="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div></div>
+      <div class="full" id="gainBox"></div>
       <div class="full"><label class="l">TVA</label><div class="seg" id="segTva"><button type="button" data-v="10">10 % · transport</button><button type="button" data-v="20">20 % · mise à dispo</button></div><input type="hidden" name="vat"></div>
       <div class="full"><label class="l">Statut</label>
         <div class="seg" id="segSt"><button type="button" data-v="sell">À revendre</button><button type="button" data-v="att">Attribuée</button><button type="button" data-v="fac">Facturée</button><button type="button" data-v="done">Payée</button></div><input type="hidden" name="status"></div>
@@ -1015,7 +1020,10 @@ function toggles(){
   $$('.proOnly').forEach(e=>e.classList.toggle('hide',F.cType.value!=='pro'));
   $$('.madOnly').forEach(e=>e.classList.toggle('hide',F.service.value!=='mad'));
 }
+function gainOf(r){const m=+r.myPrice||0,p=+r.price||0;if(!(m>0)||!(p>0))return null;const g=Math.round((m-p)*100)/100;return {g,pct:Math.round(g/m*100)};}
+function gainHtml(r){const x=gainOf(r);if(!x)return '';return `<div class="gain ${x.g>=0?'pos':'neg'}"><span>🔒 ${x.g>=0?'Bénéfice':'Perte'}</span><b>${x.g>=0?'+':'−'}${eurShort(Math.abs(x.g))} · ${x.pct} %</b></div>`;}
 function updSum(){
+  { const gb=$('#gainBox'); if(gb) gb.innerHTML=gainHtml(readForm()); }
   const r=readForm(), c=calc(r);
   $('#sumBox').innerHTML=(c.disc?`<div class="sum"><span>Prix TTC convenu</span><b>${eur(c.base)}</b></div><div class="sum"><span>Non assujetti : TVA ${c.drate} % retirée</span><b style="color:var(--warn)">−${eur(c.disc)}</b></div>`:'')+`<div class="sum"><span>Total HT</span><b>${eur(c.ht)}</b></div>
   <div class="sum"><span>${c.exempt?'TVA non applicable (293 B CGI)':'TVA '+c.rate+' %'}</span><b>${eur(c.tva)}</b></div>
@@ -1037,7 +1045,7 @@ let draftT;
 function changed(){updSum();summaries();clearTimeout(draftT);draftT=setTimeout(()=>store.set('draft',readForm()),400);}
 $('#f').addEventListener('input',e=>{if(e.target.classList.contains('err'))e.target.classList.remove('err');changed();});
 $('#f').addEventListener('change',changed);
-const FIELDS=['id','service','from','to','date','time','hours','arrival','dir','flight','vehType','pax','bags','notes','cCiv','cFirst','cLast','cDial','cPhone','cEmail','cType','cCompany','cSiret','cVatNo','cAddress','bkRef','price','vat','status','payMode','noFa','invNo','invDate','invMode','invLang','dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone','dIban','dBic'];
+const FIELDS=['id','service','from','to','date','time','hours','arrival','dir','flight','vehType','pax','bags','notes','cCiv','cFirst','cLast','cDial','cPhone','cEmail','cType','cCompany','cSiret','cVatNo','cAddress','bkRef','myPrice','price','vat','status','payMode','noFa','invNo','invDate','invMode','invLang','dFirst','dLast','dCompany','dAddress','dSiret','dEvtc','dVat','dVatNo','dCar','dPlate','dDial','dPhone','dIban','dBic'];
 function readForm(){const r={};FIELDS.forEach(k=>r[k]=String(F[k].value||'').trim());
   ['flight','dVatNo','dPlate','cVatNo','dBic'].forEach(k=>r[k]=r[k].toUpperCase());
   r.dIban=fmtIban(r.dIban);return r;}
@@ -1118,7 +1126,8 @@ function renderRides(){
   const t=today();
   $('#stats').innerHTML=`<div class="stat"><b>${RIDES.filter(r=>r.status==='sell').length}</b><span>À revendre</span></div>
    <div class="stat"><b>${RIDES.filter(r=>r.date>=t).length}</b><span>À venir</span></div>
-   <div class="stat"><b>${eurShort(Math.round(RIDES.filter(r=>r.date&&r.date.slice(0,7)===t.slice(0,7)).reduce((a,r)=>a+(+r.price||0),0)))}</b><span>Ce mois-ci</span></div>`;
+   <div class="stat"><b>${eurShort(Math.round(RIDES.filter(r=>r.date&&r.date.slice(0,7)===t.slice(0,7)).reduce((a,r)=>a+(+r.price||0),0)))}</b><span>Ce mois-ci</span></div>`
+   +(()=>{const gm=RIDES.filter(r=>r.date&&r.date.slice(0,7)===t.slice(0,7)).map(gainOf).filter(Boolean);if(!gm.length)return '';const tot=Math.round(gm.reduce((a,x)=>a+x.g,0));return `<div class="stat"><b style="color:${tot>=0?'var(--ok)':'var(--bad)'}">${tot>=0?'+':'−'}${eurShort(Math.abs(tot))}</b><span>🔒 Bénéfice mois</span></div>`;})();
   const L=$('#rides');const q=$('#q').value.trim().toLowerCase();
   let list=RIDES.slice().sort((a,b)=>{const fa=a.date>=t,fb=b.date>=t;if(fa!==fb)return fa?-1:1;return fa?(a.date+a.time).localeCompare(b.date+b.time):(b.date+b.time).localeCompare(a.date+a.time);});
   const nArch=RIDES.filter(r=>r.archived).length; $('#fArch').textContent='🗄 Archives'+(nArch?' ('+nArch+')':'');
@@ -1145,10 +1154,10 @@ function renderRides(){
    const ab=r.archived?`<button class="arch" data-a="unarc" data-id="${r.id}" title="Sortir des archives">↩</button>`:(r.status==='done'?`<button class="arch" data-a="arc" data-id="${r.id}" title="Archiver">🗄</button>`:'');
    return head+`<div class="ride" style="${past?'opacity:.72':''}">
    <div class="tap" data-a="open" data-id="${r.id}">
-   <div class="top"><div class="when">${esc(dateShort(r.date))} · ${esc(heure(r.time))}</div><div style="display:flex;align-items:center"><div class="price">${eurShort(r.price)}</div>${ab}</div></div>
+   <div class="top"><div class="when">${esc(dateShort(r.date))} · ${esc(heure(r.time))}</div><div style="display:flex;align-items:center"><div>${+r.myPrice>0?`<div class="mine">Je touche <b>${eurShort(r.myPrice)}</b></div>`:''}<div class="price">${eurShort(r.price)}</div></div>${ab}</div></div>
    <span class="badge ${s[1]}">${s[0]}</span>${r.archived?' <span class="badge b-fac">🗄 Archivée</span>':''}${payMode(r)==='bord'?' <span class="badge b-done">💶 À bord</span>':''}${isNoFa(r)?' <span class="badge b-sell">Sans FA</span>':''}
    <div class="route"><span class="dot"></span><span>${esc(r.from)}</span><span class="dot b"></span><span>${esc(r.to)}</span></div>
-   <div class="meta">🚙 ${esc(VSHORT[VEHICLES.indexOf(r.vehType)]||r.vehType)} · 👥 ${esc(r.pax)} · 🧳 ${esc(r.bags)}${r.flight?' · '+(r.arrival==='train'?'🚆 ':'✈️ ')+(isDep(r)?'🛫 ':'')+esc(r.flight):''}${r.cLast||r.cFirst||(r.cType==='pro'&&r.cCompany)?'<br>'+(r.cType==='pro'&&r.cCompany?'🏢 '+esc(r.cCompany)+(r.cLast||r.cFirst?' · ':''):'👤 ')+esc((r.cFirst+' '+r.cLast).trim()):''}${r.bkRef?' · 🔖 '+esc(r.bkRef):''}${r.dLast||r.dFirst?'  ·  🧑‍✈️ '+esc((r.dFirst+' '+r.dLast).trim()):''}</div></div>
+   <div class="meta">🚙 ${esc(VSHORT[VEHICLES.indexOf(r.vehType)]||r.vehType)} · 👥 ${esc(r.pax)} · 🧳 ${esc(r.bags)}${r.flight?' · '+(r.arrival==='train'?'🚆 ':'✈️ ')+(isDep(r)?'🛫 ':'')+esc(r.flight):''}${r.cLast||r.cFirst||(r.cType==='pro'&&r.cCompany)?'<br>'+(r.cType==='pro'&&r.cCompany?'🏢 '+esc(r.cCompany)+(r.cLast||r.cFirst?' · ':''):'👤 ')+esc((r.cFirst+' '+r.cLast).trim()):''}${r.bkRef?' · 🔖 '+esc(r.bkRef):''}${r.dLast||r.dFirst?'  ·  🧑‍✈️ '+esc((r.dFirst+' '+r.dLast).trim()):''}</div>${gainHtml(r)}</div>
    <div class="acts"><button data-a="txt" data-id="${r.id}"><span>📣</span>Revente</button><button data-a="bc" data-id="${r.id}"><span>📄</span>Bon cde</button><button data-a="inv" data-id="${r.id}"><span>🧾</span>Facture</button><button data-a="cli" data-id="${r.id}"><span>💬</span>Client</button><button data-a="dup" data-id="${r.id}"><span>⧉</span>Copier</button></div></div>`;}).join('');
   L.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();buzz();rideAction(b.dataset.a,b.dataset.id);});
 }
@@ -1373,7 +1382,7 @@ function makeInvoice(r){
   const y1=box(doc,15,y,85,t.from,emitter);
   const y2=box(doc,110,y,85,t.to,billTo);
   y=Math.max(y1,y2)+8;
-  const c=calc(r);
+  const c=calc((mode==='o2c'&&+r.myPrice>0)?Object.assign({},r,{price:r.myPrice}):r);
   const eur=lang==='en'?(n=>'€'+(Math.round((+n||0)*100)/100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')):window.eurFr;
   // Montant aligné à droite ; en anglais le « € » est placé à part (évite qu'il chevauche les chiffres sur iPhone).
   const amt=(v,x,yy)=>{v=clean(v);const m=v.match(/^(-?)€(.*)$/);
